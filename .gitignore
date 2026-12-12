@@ -1,0 +1,7 @@
+node_modules/
+.wrangler/
+.venv/
+__pycache__/
+db.sqlite3
+curation/pipeline/raw/
+curation/pipeline/out/

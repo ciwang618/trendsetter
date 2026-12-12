@@ -1,0 +1,9 @@
+packages:
+  - apps/*
+  - packages/*
+
+# workerd downloads its platform binary and esbuild its native bindings;
+# pnpm 11+ refuses unapproved build scripts (ERR_PNPM_IGNORED_BUILDS).
+allowBuilds:
+  esbuild: true
+  workerd: true
