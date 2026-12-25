@@ -1,0 +1,25 @@
+{
+  "about": "Day logic, same in every language. epoch is puzzle #1. number is null for malformed, impossible or pre-epoch dates. servable: the date is within one day of the server's UTC date at now.",
+  "epoch": "2027-01-01",
+  "numbers": [
+    { "date": "2027-01-01", "number": 1 },
+    { "date": "2027-01-02", "number": 2 },
+    { "date": "2027-02-01", "number": 32 },
+    { "date": "2028-02-29", "number": 425 },
+    { "date": "2028-03-01", "number": 426 },
+    { "date": "2026-12-31", "number": null },
+    { "date": "2027-02-29", "number": null },
+    { "date": "2027-13-01", "number": null },
+    { "date": "2027-1-01", "number": null },
+    { "date": "2027-01-01T00:00", "number": null },
+    { "date": "", "number": null }
+  ],
+  "servable": [
+    { "date": "2027-03-10", "now": "2027-03-10T00:00:00Z", "ok": true },
+    { "date": "2027-03-09", "now": "2027-03-10T23:59:59Z", "ok": true },
+    { "date": "2027-03-11", "now": "2027-03-10T00:00:00Z", "ok": true },
+    { "date": "2027-03-08", "now": "2027-03-10T12:00:00Z", "ok": false },
+    { "date": "2027-03-12", "now": "2027-03-10T23:59:59Z", "ok": false },
+    { "date": "2027-02-30", "now": "2027-03-01T12:00:00Z", "ok": false }
+  ]
+}

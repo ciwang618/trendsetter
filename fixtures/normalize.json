@@ -1,0 +1,32 @@
+{
+  "about": "normalize(input) == expected in every language. NFKC, underscores to spaces, trim, collapse Unicode White_Space runs to one space, lowercase.",
+  "cases": [
+    { "input": "Squid Game", "expected": "squid game" },
+    { "input": "Squid_Game", "expected": "squid game" },
+    { "input": "  squid   game  ", "expected": "squid game" },
+    { "input": "__Squid__Game__", "expected": "squid game" },
+    { "input": "squid\tgame\n", "expected": "squid game" },
+    { "input": "squid\u00a0game", "expected": "squid game" },
+    { "input": "squid\u3000game", "expected": "squid game" },
+    { "input": "squid\u2003\u2009game", "expected": "squid game" },
+    { "input": "squid\u0085game", "expected": "squid game" },
+    { "input": "squid\u1680game", "expected": "squid game" },
+    { "input": "squid\u2028game", "expected": "squid game" },
+    { "input": "squid\ufeffgame", "expected": "squid\ufeffgame" },
+    { "input": "squid\u200bgame", "expected": "squid\u200bgame" },
+    { "input": "Ｓｑｕｉｄ　Ｇａｍｅ", "expected": "squid game" },
+    { "input": "ﬁnal fantasy", "expected": "final fantasy" },
+    { "input": "Pok\u0065\u0301mon Go", "expected": "pok\u00e9mon go" },
+    { "input": "Pokémon Go", "expected": "pokémon go" },
+    { "input": "Ⅻ", "expected": "xii" },
+    { "input": "x²", "expected": "x2" },
+    { "input": "ΟΔΟΣ", "expected": "οδος" },
+    { "input": "Straße", "expected": "straße" },
+    { "input": "오징어 게임", "expected": "오징어 게임" },
+    { "input": "Avengers: Endgame", "expected": "avengers: endgame" },
+    { "input": "Joker (2019 film)", "expected": "joker (2019 film)" },
+    { "input": "", "expected": "" },
+    { "input": "   ", "expected": "" },
+    { "input": "___", "expected": "" }
+  ]
+}

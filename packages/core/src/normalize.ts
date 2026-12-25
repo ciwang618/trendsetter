@@ -1,0 +1,47 @@
+/**
+ * Unicode White_Space, listed out so the Python side can use the same set:
+ * U+0009–000D, U+0020, U+0085, U+00A0, U+1680, U+2000–200A, U+2028, U+2029, U+202F, U+205F, U+3000.
+ */
+const WHITESPACE = /\p{White_Space}+/gu;
+const EDGES = /^\p{White_Space}+|\p{White_Space}+$/gu;
+
+/** Key for guesses and aliases: NFKC, underscores to spaces, trim, collapse whitespace, lowercase. */
+export function normalize(input: string): string {
+  return input
+    .normalize("NFKC")
+    .replaceAll("_", " ")
+    .replace(EDGES, "")
+    .replace(WHITESPACE, " ")
+    .toLowerCase();
+}
+
+/** A letter with any combining marks after it. */
+const LETTER = /\p{L}\p{M}*/gu;
+/** A word's first character: one code point with its combining marks. */
+const FIRST = /^\P{M}?\p{M}*/u;
+
+/**
+ * Letter hint: lowercased; each space-separated word keeps its first character and every later
+ * letter becomes "_". Spaces, digits and punctuation stay. "Squid Game" → "s____ g___".
+ */
+export function letterPattern(title: string): string {
+  return title
+    .toLowerCase()
+    .split(" ")
+    .map((word) => {
+      const head = FIRST.exec(word)?.[0] ?? "";
+      return head + word.slice(head.length).replace(LETTER, "_");
+    })
+    .join(" ");
+}
+
+/** Autocomplete shard key: the first two code points of the normalized input, or null if it is shorter. */
+export function suggestPrefix(input: string): string | null {
+  const key = normalize(input);
+  const first = key.codePointAt(0);
+  if (first === undefined) return null;
+  const i = first > 0xffff ? 2 : 1;
+  const second = key.codePointAt(i);
+  if (second === undefined) return null;
+  return key.slice(0, i + (second > 0xffff ? 2 : 1));
+}

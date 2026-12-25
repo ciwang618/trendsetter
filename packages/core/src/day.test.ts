@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { dayIndex, isServableDate, localDate, puzzleNumber } from "./day";
+import fixtures from "../../../fixtures/day.json";
+import { EPOCH, dayIndex, isServableDate, localDate, puzzleNumber } from "./day";
 
 describe("day", () => {
   it("rejects malformed and impossible dates", () => {
@@ -20,5 +21,16 @@ describe("day", () => {
   });
   it("formats the local date with padding", () => {
     expect(localDate(new Date(2027, 0, 5))).toBe("2027-01-05");
+  });
+});
+describe("day fixtures", () => {
+  it("uses the fixture epoch", () => {
+    expect(EPOCH).toBe(fixtures.epoch);
+  });
+  it.each(fixtures.numbers)("numbers $date", ({ date, number }) => {
+    expect(puzzleNumber(date)).toBe(number);
+  });
+  it.each(fixtures.servable)("serves $date at $now: $ok", ({ date, now, ok }) => {
+    expect(isServableDate(date, Date.parse(now))).toBe(ok);
   });
 });

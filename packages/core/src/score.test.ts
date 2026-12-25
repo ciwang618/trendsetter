@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import fixtures from "../../../fixtures/scoring.json";
 import { FULL_OVERLAP, score } from "./score";
 
 /** Dummy curve of `len` months with a repeating up-and-down shape. */
@@ -44,5 +45,11 @@ describe("score", () => {
 
   it("only scores the overlapping length", () => {
     expect(score(wave(FULL_OVERLAP), [...wave(FULL_OVERLAP), 5, 5])).toBe(100);
+  });
+});
+
+describe("score fixtures", () => {
+  it.each(fixtures.cases)("$name", ({ a, b, score: expected }) => {
+    expect(score(a, b)).toBe(expected);
   });
 });
