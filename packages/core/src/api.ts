@@ -19,10 +19,10 @@ export interface GuessRequest {
   guessNumber: number; // 6 guesses total
 }
 
+/** Precomputed in curation; titles and scores only, no curves. */
 export interface Lookalike {
   title: string;
   score: number;
-  curve: Curve;
 }
 
 export type GuessResponse =

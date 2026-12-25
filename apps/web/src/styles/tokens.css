@@ -29,7 +29,6 @@
   --cols: 12;
 
   /* Lines and bars. Miss dot sizes live in chart/geometry.ts: they are computed, not stroked. */
-  --alike-stroke: 2px;
   --slot-bar: 0.375rem;
   --focus: 3px;
 }

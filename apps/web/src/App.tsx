@@ -88,7 +88,7 @@ type Ready = Extract<State, { phase: "ready" }>;
 
 function Board({ state, dispatch }: { state: Ready; dispatch: Dispatch<Action> }) {
   const { game, pending, notice, fresh } = state;
-  const { puzzle, guesses, category, lookalikes } = game;
+  const { puzzle, guesses, category } = game;
   const over = outcome(game) !== "playing";
 
   // Highlight: a hovered row beats a focused one, which beats one pinned by a tap.
@@ -131,7 +131,6 @@ function Board({ state, dispatch }: { state: Ready; dispatch: Dispatch<Action> }
         t0={puzzle.t0}
         answer={puzzle.curve}
         misses={misses}
-        alike={over ? (lookalikes?.[0]?.curve ?? null) : null}
         highlight={highlight}
         fresh={fresh}
         label={label}

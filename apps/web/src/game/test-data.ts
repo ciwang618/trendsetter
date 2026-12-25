@@ -15,7 +15,7 @@ export const miss = (title: string, score = 40, extra: Partial<GuessResponse> = 
   ...extra,
 });
 
-export const LOOKALIKES = [1, 2, 3, 4, 5].map((i) => ({ title: `Alike ${i}`, score: 90 - i, curve: CURVE }));
+export const LOOKALIKES = [1, 2, 3, 4, 5].map((i) => ({ title: `Alike ${i}`, score: 90 - i }));
 
 export const hit = (title: string): GuessResponse => ({
   status: "ok",

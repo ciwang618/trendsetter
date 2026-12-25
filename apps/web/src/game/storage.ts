@@ -75,11 +75,10 @@ function parseGuess(v: unknown, length: number): Guess | null {
   return { input, title, correct, score, curve };
 }
 
-function parseLookalike(v: unknown, length: number): Lookalike | null {
-  if (!isObj(v)) return null;
-  const curve = parseCurve(v.curve, length);
-  if (!isText(v.title, 300) || !isScore(v.score) || !curve) return null;
-  return { title: v.title, score: v.score, curve };
+/** Extra fields (older saves kept a curve here) are dropped. */
+function parseLookalike(v: unknown): Lookalike | null {
+  if (!isObj(v) || !isText(v.title, 300) || !isScore(v.score)) return null;
+  return { title: v.title, score: v.score };
 }
 
 const isString = (v: unknown): v is string => typeof v === "string";
@@ -105,7 +104,7 @@ export function parseProgress(v: unknown, curveLength: number): Progress | null 
     if (!Array.isArray(v.lookalikes)) return null;
     lookalikes = [];
     for (const l of v.lookalikes) {
-      const lookalike = parseLookalike(l, curveLength);
+      const lookalike = parseLookalike(l);
       if (!lookalike) return null;
       lookalikes.push(lookalike);
     }

@@ -1,7 +1,7 @@
 import type { Curve } from "@trendsetter/core";
 import { DISPLAY_MAX } from "@trendsetter/core";
 import { scaleLinear } from "d3-scale";
-import { area, line } from "d3-shape";
+import { area } from "d3-shape";
 import { memo, useMemo, useRef } from "react";
 import { dotPath, januaries, runs } from "./geometry";
 import { useSize } from "./useSize";
@@ -16,8 +16,6 @@ interface Props {
   t0: number;
   answer: Curve;
   misses: readonly ChartMiss[];
-  /** The closest lookalike, drawn as a thin line once the game is over. */
-  alike: Curve | null;
   /** Guess number whose curve is shown at full colour. */
   highlight: number | null;
   /** Guess number just added: it draws in at full colour, then settles. */
@@ -71,18 +69,6 @@ const AnswerShape = memo(function AnswerShape({ curve, frame }: { curve: Curve; 
     [curve, frame],
   );
   return <path className="answer" d={d} />;
-});
-
-const AlikeLine = memo(function AlikeLine({ curve, frame }: { curve: Curve; frame: Frame }) {
-  const d = useMemo(
-    () =>
-      line<number | null>()
-        .defined(defined)
-        .x((_, i) => frame.x(i))
-        .y((v) => frame.y(v ?? 0))(curve) ?? "",
-    [curve, frame],
-  );
-  return <path className="alike" d={d} />;
 });
 
 interface MissProps {
@@ -182,12 +168,11 @@ const AnswerWord = memo(function AnswerWord({ word, curve, frame, drop }: { word
   );
 });
 
-function Plot({ t0, answer, misses, alike, highlight, fresh, label, word, drop, width, height }: PlotProps) {
+function Plot({ t0, answer, misses, highlight, fresh, label, word, drop, width, height }: PlotProps) {
   const frame = useFrame(width, height, answer.length);
   return (
     <svg viewBox={`0 0 ${width} ${height}`} width={width} height={height} role="img" aria-label={label}>
       <AnswerShape curve={answer} frame={frame} />
-      {alike && <AlikeLine curve={alike} frame={frame} />}
       {misses.map((m) => (
         <MissDots key={m.n} miss={m} frame={frame} hot={m.n === highlight} fresh={m.n === fresh} />
       ))}

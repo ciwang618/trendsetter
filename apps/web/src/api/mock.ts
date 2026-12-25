@@ -104,7 +104,7 @@ export function createMockApi({ now = Date.now, latencyMs = 0 }: MockOptions = {
       .map((a) => ({ a, s: score(answer.views, a.views) }))
       .sort((p, q) => q.s - p.s || q.a.total - p.a.total)
       .slice(0, LOOKALIKES)
-      .map(({ a, s }) => ({ title: a.title, score: s, curve: DISPLAY[a.slot] ?? [] }));
+      .map(({ a, s }) => ({ title: a.title, score: s }));
     lookalikeCache.set(answer.slot, ranked);
     return ranked;
   }

@@ -49,6 +49,11 @@ describe("progress storage", () => {
     }
   });
 
+  it("keeps older saves whose lookalikes carried a curve, dropping the curve", () => {
+    const old = { ...SOLVED, lookalikes: LOOKALIKES.map((l) => ({ ...l, curve: CURVE })) };
+    expect(parseProgress(old, CURVE.length)).toEqual(SOLVED);
+  });
+
   it("returns null when nothing is saved", () => {
     expect(loadProgress(memoryStore(), PUZZLE)).toBeNull();
   });
@@ -88,7 +93,7 @@ describe("progress storage", () => {
     ["no answer when over", { ...SOLVED, answer: null }],
     ["answer not the solving title", { ...SOLVED, answer: "Q" }],
     ["no lookalikes when over", { ...FAILED, lookalikes: null }],
-    ["bad lookalike", { ...SOLVED, lookalikes: [{ title: "x", score: -1, curve: CURVE }] }],
+    ["bad lookalike", { ...SOLVED, lookalikes: [{ title: "x", score: -1 }] }],
     ["hint before five misses", { ...PLAYING, letterHint: "w__" }],
     ["no hint after five misses", { ...FAILED, letterHint: null }],
     ["result sent while playing", { ...PLAYING, resultSent: true }],
