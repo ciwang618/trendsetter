@@ -176,10 +176,28 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .copy { font-weight: 600; background: var(--accent); color: var(--bg); padding: calc(var(--unit) * 1.5) calc(var(--unit) * 3); }
 .alikes li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .num { font-variant-numeric: tabular-nums; }
+.keep { white-space: nowrap; }
 
 @media (max-width: 600px) {
-  .mark { grid-column: 1 / span 4; }
-  .top .a { grid-column: 5 / span 2; justify-self: end; text-align: right; }
-  .top .b { grid-column: 1 / -1; margin-top: calc(var(--unit) * 2); }
-  .top .c { display: none; }
+  .mark { grid-column: 1 / span 4; grid-row: 1 / span 2; }
+  .top .a { grid-column: 5 / span 2; grid-row: 1; justify-self: end; text-align: right; }
+  /* v3 hides the theme button on phones; the spec wants it, so it sits under the date. */
+  .top .c { grid-column: 5 / span 2; grid-row: 2; align-self: end; }
+  .top .b { grid-column: 1 / -1; grid-row: 3; margin-top: calc(var(--unit) * 2); }
+
+  .play { row-gap: calc(var(--unit) * 3); margin-top: calc(var(--unit) * 3); }
+  .slots {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: calc(var(--unit) * 2);
+  }
+  .slots li {
+    padding-top: var(--unit);
+    height: calc(var(--slot-bar) + var(--unit) * 2 + var(--size-l) * var(--leading-l) + var(--size-s) * var(--leading-s) * 2);
+  }
+  .slots li > button, .slots li.won { row-gap: calc(var(--unit) * 0.5); }
+  .slots .name { -webkit-line-clamp: 2; }
+  .entry, .verdict { grid-column: 1 / -1; grid-row: 2; }
+  .verdict { row-gap: var(--unit); }
 }

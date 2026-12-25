@@ -100,7 +100,12 @@ function DayStats({ stats }: { stats: StatsResponse }) {
   return (
     <>
       {Math.round((solved / total) * 100)}% of players got it today.
-      {top && ` most common miss: ${top.title}.`}
+      {top && (
+        <>
+          {" "}
+          <span className="keep">most common miss: {top.title}.</span>
+        </>
+      )}
     </>
   );
 }
@@ -109,8 +114,10 @@ function YourStats({ summary: s }: { summary: Summary }) {
   const rate = s.played ? Math.round((s.won / s.played) * 100) : 0;
   return (
     <>
-      you: {s.played} played · {rate}% won · streak {s.streak}, best {s.maxStreak} · solved in 1–6:{" "}
-      <span className="num">{s.distribution.join(" ")}</span>
+      you: {s.played} played · {rate}% won · streak {s.streak}, best {s.maxStreak} ·{" "}
+      <span className="keep">
+        solved in 1–6: <span className="num">{s.distribution.join(" ")}</span>
+      </span>
     </>
   );
 }
