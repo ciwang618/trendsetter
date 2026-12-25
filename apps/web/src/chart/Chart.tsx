@@ -2,8 +2,8 @@ import type { Curve } from "@trendsetter/core";
 import { DISPLAY_MAX } from "@trendsetter/core";
 import { scaleLinear } from "d3-scale";
 import { area } from "d3-shape";
-import { memo, useMemo, useRef } from "react";
-import { dotPath, januaries, runs } from "./geometry";
+import { memo, useId, useMemo, useRef } from "react";
+import { dotPath, januaries, runs, type Point } from "./geometry";
 import { useSize } from "./useSize";
 
 export interface ChartMiss {
@@ -78,13 +78,35 @@ interface MissProps {
   fresh: boolean;
 }
 
+/** Polyline through each run, for the pen that traces a new miss. */
+function linePath(lines: readonly (readonly Point[])[]): string {
+  return lines
+    .map((run) => run.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join(""))
+    .join("");
+}
+
 const MissDots = memo(function MissDots({ miss, frame, hot, fresh }: MissProps) {
-  const d = useMemo(
-    () => dotPath(runs(miss.curve, frame.x, frame.y), frame.narrow ? 7.5 : 11, frame.narrow ? 1.1 : 1.6),
-    [miss.curve, frame],
-  );
+  const lines = useMemo(() => runs(miss.curve, frame.x, frame.y), [miss.curve, frame]);
+  const d = useMemo(() => dotPath(lines, frame.narrow ? 7.5 : 11, frame.narrow ? 1.1 : 1.6), [lines, frame.narrow]);
+  // A new miss is masked by a stroke that traces along its line, so its dots appear one by one.
+  const trace = useMemo(() => (fresh ? linePath(lines) : null), [fresh, lines]);
+  const maskId = useId();
   const className = `miss${hot ? " hot" : ""}${fresh ? " fresh" : ""}`;
-  return <path className={className} style={{ "--c": `var(--guess-${miss.n})` }} d={d} />;
+  return (
+    <>
+      {trace && (
+        <mask id={maskId} maskUnits="userSpaceOnUse" x={0} y={0} width={frame.width} height={frame.height}>
+          <path className="trace" d={trace} pathLength={1} />
+        </mask>
+      )}
+      <path
+        className={className}
+        style={{ "--c": `var(--guess-${miss.n})` }}
+        d={d}
+        mask={trace ? `url(#${maskId})` : undefined}
+      />
+    </>
+  );
 });
 
 const Years = memo(function Years({ t0, length, frame }: { t0: number; length: number; frame: Frame }) {
