@@ -1,4 +1,6 @@
 import {
+  DEMO,
+  DEMO_NUMBER,
   GUESS_LIMIT,
   dayIndex,
   isServableDate,
@@ -61,8 +63,28 @@ for (const article of ARTICLES) {
   }
 }
 
+/** The demo's fixed answer: an established subject with an easy, regular shape. */
+const DEMO_TITLE = "Halloween";
+const DEMO_ARTICLE = ARTICLES.find((a) => a.title === DEMO_TITLE);
+
+/** The demo answer and its lookalikes. None of them is ever a daily answer: a day shouldn't replay the demo. */
+const DEMO_SET = new Set(
+  DEMO_ARTICLE
+    ? [
+        DEMO_ARTICLE.slot,
+        ...ARTICLES.filter((a) => a !== DEMO_ARTICLE)
+          .map((a) => ({ slot: a.slot, s: score(DEMO_ARTICLE.views, a.views), total: a.total }))
+          .sort((p, q) => q.s - p.s || q.total - p.total)
+          .slice(0, LOOKALIKES)
+          .map((x) => x.slot),
+      ]
+    : [],
+);
+
 const ELIGIBLE = ARTICLES.filter(
-  (a) => a.views.reduce<number>((n, v) => n + (v == null ? 0 : 1), 0) >= MIN_ANSWER_MONTHS,
+  (a) =>
+    !DEMO_SET.has(a.slot) &&
+    a.views.reduce<number>((n, v) => n + (v == null ? 0 : 1), 0) >= MIN_ANSWER_MONTHS,
 );
 
 const BY_VIEWS = [...ARTICLES].sort((a, b) => b.total - a.total);
@@ -90,8 +112,14 @@ export function createMockApi({ now = Date.now, latencyMs = 0 }: MockOptions = {
       ? new Promise((_, reject) => setTimeout(() => reject(new ApiFailure(code)), latencyMs))
       : Promise.reject(new ApiFailure(code));
 
-  /** The day's answer, or null if the date is not servable. */
+  /** The day's answer (or the demo's), or null if the date is not servable. */
   function answerFor(date: string): Article | null {
+    if (date === DEMO) return DEMO_ARTICLE ?? null;
+    return dailyAnswer(date);
+  }
+
+  /** The day's answer; never the demo. Results and stats only exist for days. */
+  function dailyAnswer(date: string): Article | null {
     const day = dayIndex(date);
     if (day === null || puzzleNumber(date) === null || !isServableDate(date, now())) return null;
     return ELIGIBLE[day % ELIGIBLE.length] ?? null;
@@ -112,7 +140,7 @@ export function createMockApi({ now = Date.now, latencyMs = 0 }: MockOptions = {
   return {
     puzzle(date) {
       const answer = answerFor(date);
-      const number = puzzleNumber(date);
+      const number = date === DEMO ? DEMO_NUMBER : puzzleNumber(date);
       if (!answer || number === null) return fail("bad_date");
       const response: PuzzleResponse = {
         number,
@@ -157,7 +185,7 @@ export function createMockApi({ now = Date.now, latencyMs = 0 }: MockOptions = {
     },
 
     result(request: ResultRequest) {
-      if (!answerFor(request.date)) return fail("bad_date");
+      if (!dailyAnswer(request.date)) return fail("bad_date");
       if (!validResult(request)) return fail("bad_request");
       let day = results.get(request.date);
       if (!day) results.set(request.date, (day = new Map()));
@@ -167,7 +195,7 @@ export function createMockApi({ now = Date.now, latencyMs = 0 }: MockOptions = {
     },
 
     stats(date) {
-      const answer = answerFor(date);
+      const answer = dailyAnswer(date);
       if (!answer) return fail("bad_date");
       return reply(statsFor(date, answer, results.get(date)));
     },
@@ -239,6 +267,7 @@ function mulberry32(seed: number): () => number {
 
 /** For tests: the answer the mock picks for a date, ignoring the clock. */
 export function mockAnswerTitle(date: IsoDate): string | null {
+  if (date === DEMO) return DEMO_TITLE;
   const day = dayIndex(date);
   return day === null ? null : (ELIGIBLE[day % ELIGIBLE.length]?.title ?? null);
 }

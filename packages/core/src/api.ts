@@ -5,7 +5,9 @@ export type IsoDate = string;
 export type Curve = (number | null)[];
 
 export interface PuzzleResponse {
+  /** Days since EPOCH + 1; DEMO_NUMBER (0) for the demo. */
   number: number;
+  /** The puzzle date, or DEMO. */
   date: IsoDate;
   /** Month index of curve[0]: year * 12 + (month - 1). */
   t0: number;
@@ -14,6 +16,7 @@ export interface PuzzleResponse {
 }
 
 export interface GuessRequest {
+  /** The puzzle date, or DEMO. */
   date: IsoDate;
   input: string;
   guessNumber: number; // 6 guesses total

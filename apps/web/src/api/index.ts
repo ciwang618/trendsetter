@@ -1,4 +1,4 @@
-import { localDate, type IsoDate } from "@trendsetter/core";
+import { DEMO, localDate, type IsoDate } from "@trendsetter/core";
 import type { Api } from "./api";
 
 export { ApiFailure, type Api, type FailureCode } from "./api";
@@ -8,9 +8,12 @@ const devDate: IsoDate | null = import.meta.env.DEV
   ? new URLSearchParams(location.search).get("date")
   : null;
 
-/** The puzzle date: the player's local calendar date. */
-export function today(): IsoDate {
-  return devDate ?? localDate();
+/** `?demo` plays the demo, in any build. */
+const demo = new URLSearchParams(location.search).has("demo");
+
+/** The puzzle to play: DEMO, or the player's local calendar date. */
+export function puzzleDate(): IsoDate {
+  return demo ? DEMO : (devDate ?? localDate());
 }
 
 // The mock and its curve data load as a separate chunk, outside the initial bundle budget.

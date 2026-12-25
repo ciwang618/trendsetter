@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CURVE, LOOKALIKES, PUZZLE } from "./test-data";
 import type { Progress } from "./reducer";
-import { loadProgress, parseProgress, progressKey, saveProgress, type KeyValueStore } from "./storage";
+import { clearProgress, loadProgress, parseProgress, progressKey, saveProgress, type KeyValueStore } from "./storage";
 
 function memoryStore(initial: Record<string, string> = {}): KeyValueStore & { data: Map<string, string> } {
   const data = new Map(Object.entries(initial));
@@ -52,6 +52,16 @@ describe("progress storage", () => {
   it("keeps older saves whose lookalikes carried a curve, dropping the curve", () => {
     const old = { ...SOLVED, lookalikes: LOOKALIKES.map((l) => ({ ...l, curve: CURVE })) };
     expect(parseProgress(old, CURVE.length)).toEqual(SOLVED);
+  });
+
+  it("keeps the demo under its own key and can clear it", () => {
+    const store = memoryStore();
+    const demo = { ...PUZZLE, number: 0, date: "demo" };
+    saveProgress(store, "demo", PLAYING);
+    expect([...store.data.keys()]).toEqual(["trendsetter:v1:demo"]);
+    expect(loadProgress(store, demo)).toEqual(PLAYING);
+    clearProgress(store, "demo");
+    expect(loadProgress(store, demo)).toBeNull();
   });
 
   it("returns null when nothing is saved", () => {

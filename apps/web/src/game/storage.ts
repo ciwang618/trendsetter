@@ -33,6 +33,15 @@ export function loadProgress(store: KeyValueStore, puzzle: PuzzleResponse): Prog
   return progress;
 }
 
+/** Forgets a game, for playing the demo again. */
+export function clearProgress(store: KeyValueStore, date: IsoDate): void {
+  try {
+    store.removeItem(progressKey(date));
+  } catch {
+    // nothing to do
+  }
+}
+
 export function saveProgress(store: KeyValueStore, date: IsoDate, progress: Progress): void {
   const saved: Progress = {
     guesses: progress.guesses,

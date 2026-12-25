@@ -1,3 +1,4 @@
+import { DEMO_NUMBER } from "@trendsetter/core";
 import { closestMiss, outcome, type Progress } from "./reducer";
 
 const BARS = "▁▂▃▄▅▆▇";
@@ -9,9 +10,10 @@ export function bar(score: number, correct: boolean): string {
   return correct ? SOLVE : (BARS[Math.min(6, Math.floor((score * 7) / 100))] ?? "");
 }
 
-/** Plain-text share for a finished game, e.g. "trendsetter #42 · wikipedia\n▂▅▇█ 4/6". */
+/** Plain-text share for a finished game, e.g. "trendsetter #42 · wikipedia\n▂▅▇█ 4/6"; "demo" for the demo. */
 export function shareText(number: number, game: Progress): string {
+  const name = number === DEMO_NUMBER ? "demo" : `#${number}`;
   const bars = game.guesses.map((g) => bar(g.score, g.correct)).join("");
   const tail = outcome(game) === "solved" ? `${game.guesses.length}/6` : `closest ${closestMiss(game)?.score ?? 0}`;
-  return `trendsetter #${number} · wikipedia\n${bars} ${tail}`;
+  return `trendsetter ${name} · wikipedia\n${bars} ${tail}`;
 }

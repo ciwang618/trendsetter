@@ -1,4 +1,4 @@
-import type { Curve } from "@trendsetter/core";
+import { DEMO, type Curve } from "@trendsetter/core";
 import { COPY } from "./copy";
 import { longDate, withArticle } from "./format";
 import type { Game } from "./game/reducer";
@@ -20,11 +20,23 @@ export function Header({ game, yesterday }: Props) {
       </h1>
       {game && (
         <>
-          <p className="a">
-            no. {game.puzzle.number}
-            <br />
-            <span className="dim">{longDate(game.puzzle.date)}</span>
-          </p>
+          {game.puzzle.date === DEMO ? (
+            <p className="a">
+              {COPY.demo}
+              <br />
+              <span className="dim">{COPY.demoLine}</span>
+              <br />
+              <a className="link" href="/">
+                {COPY.today}
+              </a>
+            </p>
+          ) : (
+            <p className="a">
+              no. {game.puzzle.number}
+              <br />
+              <span className="dim">{longDate(game.puzzle.date)}</span>
+            </p>
+          )}
           <Clue game={game} />
         </>
       )}

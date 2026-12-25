@@ -148,3 +148,38 @@ describe("mock suggest", () => {
     expect(await api.suggest("t")).toEqual([]);
   });
 });
+
+describe("mock demo", () => {
+  // A clock far from any real day: the demo doesn't depend on the date.
+  const anyDay = createMockApi({ now: () => Date.parse("2026-06-01T12:00:00Z") });
+
+  it("serves one fixed puzzle on any day, numbered 0", async () => {
+    const p = await anyDay.puzzle("demo");
+    expect(p.number).toBe(0);
+    expect(p.date).toBe("demo");
+    expect(p.curve.length).toBeGreaterThan(0);
+  });
+
+  it("scores guesses and reveals the answer like a day", async () => {
+    const miss = await anyDay.guess({ date: "demo", input: "squid game", guessNumber: 1 });
+    expect(miss).toMatchObject({ status: "ok", correct: false, category: "Holiday" });
+    const hit = await anyDay.guess({ date: "demo", input: "All Hallows' Eve", guessNumber: 2 });
+    expect(hit).toMatchObject({ status: "ok", correct: true, title: "Halloween", answer: "Halloween" });
+    if (hit.status === "ok") expect(hit.lookalikes?.[0]?.title).toBe("Trick-or-treating");
+  });
+
+  it("takes no results and has no stats", async () => {
+    const result = { date: "demo", sessionId: "abc", solvedIn: 1, bestScore: 0, misses: [] };
+    expect(await failure(anyDay.result(result))).toBe("bad_date");
+    expect(await failure(anyDay.stats("demo"))).toBe("bad_date");
+  });
+
+  it("never makes the demo answer or its lookalikes a daily answer", () => {
+    const demoSet = ["Halloween", "Trick-or-treating", "Jack-o'-lantern", "October 31", "Samhain", "Geography of Halloween"];
+    for (let d = 0; d < 60; d++) {
+      const date = new Date(Date.UTC(2027, 0, 1 + d)).toISOString().slice(0, 10);
+      expect(demoSet).not.toContain(mockAnswerTitle(date));
+    }
+    expect(mockAnswerTitle("2027-01-11")).toBe("Wednesday (TV series)");
+  });
+});

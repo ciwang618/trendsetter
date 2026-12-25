@@ -1,14 +1,14 @@
-import { addDays, type Curve } from "@trendsetter/core";
+import { DEMO, addDays, type Curve } from "@trendsetter/core";
 import type { Dispatch } from "react";
 import { useCallback, useEffect, useMemo, useReducer, useState } from "react";
-import { api, today } from "./api";
+import { ApiFailure, api, puzzleDate } from "./api";
 import { Chart, type ChartMiss } from "./chart/Chart";
 import { COPY } from "./copy";
 import { yearSpan } from "./chart/geometry";
 import { withArticle } from "./format";
 import { Header } from "./Header";
 import { guessedBefore, initialState, outcome, reducer, type Action, type State } from "./game/reducer";
-import { loadProgress, saveProgress } from "./game/storage";
+import { clearProgress, loadProgress, saveProgress } from "./game/storage";
 import { EndOfGame } from "./play/EndOfGame";
 import { GuessInput } from "./play/GuessInput";
 import { Slots } from "./play/Slots";
@@ -16,8 +16,10 @@ import { browserStore } from "./storage-browser";
 
 export function App() {
   const [state, dispatch] = useReducer(reducer, initialState);
-  const [date] = useState(today);
-  const [prev] = useState(() => addDays(date, -1));
+  const [date] = useState(puzzleDate);
+  // The demo has no yesterday, so its wordmark sits flat.
+  const [prev] = useState(() => (date === DEMO ? null : addDays(date, -1)));
+  const [noPuzzle, setNoPuzzle] = useState(false);
   // undefined while loading; null when there is no yesterday to draw.
   const [yesterday, setYesterday] = useState<Curve | null | undefined>(prev ? undefined : null);
   const [attempt, setAttempt] = useState(0);
@@ -31,7 +33,11 @@ export function App() {
         const saved = store ? loadProgress(store, puzzle) : null;
         dispatch({ type: "loaded", puzzle, saved, sessionId: crypto.randomUUID() });
       },
-      () => live && dispatch({ type: "loadFailed" }),
+      (e: unknown) => {
+        if (!live) return;
+        setNoPuzzle(e instanceof ApiFailure && e.code === "bad_date");
+        dispatch({ type: "loadFailed" });
+      },
     );
     return () => {
       live = false;
@@ -72,10 +78,20 @@ export function App() {
         <div className="chart">
           {state.phase === "error" && (
             <p className="failed">
-              {COPY.network}{" "}
-              <button type="button" className="link" onClick={retry}>
-                {COPY.retry}
-              </button>
+              {noPuzzle ? COPY.noPuzzle : COPY.network}{" "}
+              {!noPuzzle && (
+                <>
+                  <button type="button" className="link" onClick={retry}>
+                    {COPY.retry}
+                  </button>
+                  {" · "}
+                </>
+              )}
+              {date !== DEMO && (
+                <a className="link" href="?demo">
+                  {COPY.tryDemo}
+                </a>
+              )}
             </p>
           )}
         </div>
@@ -122,6 +138,11 @@ function Board({ state, dispatch }: { state: Ready; dispatch: Dispatch<Action> }
     [game, puzzle.date, dispatch],
   );
   const clearNotice = useCallback(() => dispatch({ type: "noticeCleared" }), [dispatch]);
+  const replay = useCallback(() => {
+    const store = browserStore();
+    if (store) clearProgress(store, puzzle.date);
+    dispatch({ type: "loaded", puzzle, saved: null, sessionId: crypto.randomUUID() });
+  }, [puzzle, dispatch]);
   const pin = useCallback((n: number) => setPinned((p) => (p === n ? null : n)), []);
   const unpin = useCallback(() => setPinned(null), []);
 
@@ -140,7 +161,7 @@ function Board({ state, dispatch }: { state: Ready; dispatch: Dispatch<Action> }
       />
       <section className="play grid">
         {over ? (
-          <EndOfGame game={game} dispatch={dispatch} />
+          <EndOfGame game={game} dispatch={dispatch} onReplay={replay} />
         ) : (
           <GuessInput
             key={guesses.length}

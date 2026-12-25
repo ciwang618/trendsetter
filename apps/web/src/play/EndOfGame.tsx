@@ -1,4 +1,4 @@
-import type { StatsResponse } from "@trendsetter/core";
+import { DEMO, type StatsResponse } from "@trendsetter/core";
 import { useEffect, useRef, useState, type Dispatch } from "react";
 import { api } from "../api";
 import { COPY } from "../copy";
@@ -10,14 +10,18 @@ import { browserStore } from "../storage-browser";
 interface Props {
   game: Game;
   dispatch: Dispatch<Action>;
+  /** Demo only: start the same puzzle over. */
+  onReplay: () => void;
 }
 
 /** Replaces the input when the game ends: verdict, share text, the day's stats and the player's own. */
-export function EndOfGame({ game, dispatch }: Props) {
+export function EndOfGame({ game, dispatch, onReplay }: Props) {
   const solved = outcome(game) === "solved";
   const date = game.puzzle.date;
-  const [summary] = useState<Summary>(() =>
-    summarize(recordGame(browserStore(), date, solved ? game.guesses.length : null), date),
+  const demo = date === DEMO;
+  // The demo stays out of the player's history, results and the day's stats.
+  const [summary] = useState<Summary | null>(() =>
+    demo ? null : summarize(recordGame(browserStore(), date, solved ? game.guesses.length : null), date),
   );
   const [stats, setStats] = useState<StatsResponse | null>(null);
   const [copy, setCopy] = useState<"idle" | "copied" | "failed">("idle");
@@ -28,6 +32,7 @@ export function EndOfGame({ game, dispatch }: Props) {
   // Runs once when the end screen mounts; the game can't change after that except resultSent.
   const initial = useRef(game);
   useEffect(() => {
+    if (demo) return;
     let live = true;
     const request = resultRequest(initial.current);
     const posted =
@@ -46,7 +51,7 @@ export function EndOfGame({ game, dispatch }: Props) {
     return () => {
       live = false;
     };
-  }, [date, dispatch]);
+  }, [date, demo, dispatch]);
 
   useEffect(() => {
     if (copy === "idle") return;
@@ -83,11 +88,23 @@ export function EndOfGame({ game, dispatch }: Props) {
           {copy === "copied" ? COPY.copied : copy === "failed" ? COPY.copyFailed : COPY.copy}
         </button>
       </div>
-      <p className="dim stats">
-        {stats && <DayStats stats={stats} />}
-        <br />
-        <YourStats summary={summary} />
-      </p>
+      {summary ? (
+        <p className="dim stats">
+          {stats && <DayStats stats={stats} />}
+          <br />
+          <YourStats summary={summary} />
+        </p>
+      ) : (
+        <p className="dim stats">
+          <button type="button" className="link" onClick={onReplay}>
+            {COPY.playAgain}
+          </button>
+          {" · "}
+          <a className="link" href="/">
+            {COPY.today}
+          </a>
+        </p>
+      )}
     </div>
   );
 }

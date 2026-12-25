@@ -17,6 +17,11 @@ describe("share", () => {
     expect(shareText(42, game)).toBe("trendsetter #42 · wikipedia\n▂▅▇█ 4/6");
   });
 
+  it("names the demo instead of a number", () => {
+    const game: Progress = { ...base, guesses: [g("W", 100, true)], answer: "W" };
+    expect(shareText(0, game)).toBe("trendsetter demo · wikipedia\n█ 1/6");
+  });
+
   it("writes a loss with the closest score", () => {
     const game: Progress = {
       ...base,

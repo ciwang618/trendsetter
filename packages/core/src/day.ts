@@ -3,6 +3,11 @@ import type { IsoDate } from "./api";
 /** Day of puzzle #1. Set before launch. */
 export const EPOCH: IsoDate = "2027-01-01";
 
+/** Sent in place of a date for the demo: one fixed puzzle, any day, never in results or stats. */
+export const DEMO = "demo";
+/** Puzzle number of the demo. */
+export const DEMO_NUMBER = 0;
+
 const DAY_MS = 86_400_000;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
