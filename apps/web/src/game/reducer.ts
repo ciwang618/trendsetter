@@ -45,6 +45,7 @@ export type State =
 export type Action =
   | { type: "loaded"; puzzle: PuzzleResponse; saved: Progress | null; sessionId: string }
   | { type: "loadFailed" }
+  | { type: "retried" }
   | { type: "submitted" }
   | { type: "resolved"; date: IsoDate; guessNumber: number; input: string; response: GuessResponse }
   | { type: "rejected"; notice: Notice }
@@ -103,6 +104,8 @@ export function reducer(state: State, action: Action): State {
     }
     case "loadFailed":
       return state.phase === "loading" ? { phase: "error" } : state;
+    case "retried":
+      return state.phase === "error" ? { phase: "loading" } : state;
     case "submitted":
       if (state.phase !== "ready" || state.pending || outcome(state.game) !== "playing") return state;
       return { ...state, pending: true, notice: null };

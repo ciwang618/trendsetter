@@ -1,122 +1,103 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { addDays, type Curve } from "@trendsetter/core";
+import { useCallback, useEffect, useMemo, useReducer, useState } from "react";
+import { api, today } from "./api";
+import { Chart, type ChartMiss } from "./chart/Chart";
+import { COPY } from "./copy";
+import { yearSpan } from "./chart/geometry";
+import { withArticle } from "./format";
+import { Header } from "./Header";
+import { initialState, outcome, reducer, type Game } from "./game/reducer";
+import { loadProgress, saveProgress } from "./game/storage";
+import { browserStore } from "./storage-browser";
 
-function App() {
-  const [count, setCount] = useState(0)
+export function App() {
+  const [state, dispatch] = useReducer(reducer, initialState);
+  const [date] = useState(today);
+  const [prev] = useState(() => addDays(date, -1));
+  // undefined while loading; null when there is no yesterday to draw.
+  const [yesterday, setYesterday] = useState<Curve | null | undefined>(prev ? undefined : null);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let live = true;
+    api.puzzle(date).then(
+      (puzzle) => {
+        if (!live) return;
+        const store = browserStore();
+        const saved = store ? loadProgress(store, puzzle) : null;
+        dispatch({ type: "loaded", puzzle, saved, sessionId: crypto.randomUUID() });
+      },
+      () => live && dispatch({ type: "loadFailed" }),
+    );
+    return () => {
+      live = false;
+    };
+  }, [date, attempt]);
+
+  // Yesterday's curve only shapes the wordmark; without it the word sits flat.
+  useEffect(() => {
+    if (!prev) return;
+    let live = true;
+    api.puzzle(prev).then(
+      (p) => live && setYesterday(p.curve),
+      () => live && setYesterday(null),
+    );
+    return () => {
+      live = false;
+    };
+  }, [prev]);
+
+  const game = state.phase === "ready" ? state.game : null;
+
+  useEffect(() => {
+    const store = browserStore();
+    if (game && store && game.guesses.length > 0) saveProgress(store, game.puzzle.date, game);
+  }, [game]);
+
+  const retry = useCallback(() => {
+    dispatch({ type: "retried" });
+    setAttempt((n) => n + 1);
+  }, []);
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
+    <div className="screen">
+      <Header game={game} yesterday={yesterday} />
+      {game ? (
+        <Board game={game} />
+      ) : (
+        <div className="chart">
+          {state.phase === "error" && (
+            <p className="failed">
+              {COPY.network}{" "}
+              <button type="button" className="link" onClick={retry}>
+                {COPY.retry}
+              </button>
+            </p>
+          )}
         </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+      )}
+      <section className="play grid" aria-label="your guesses" />
+    </div>
+  );
 }
 
-export default App
+function Board({ game }: { game: Game }) {
+  const { puzzle, guesses, category, lookalikes } = game;
+  const over = outcome(game) !== "playing";
+  const misses = useMemo<ChartMiss[]>(
+    () => guesses.flatMap((g, i) => (g.correct ? [] : [{ n: i + 1, curve: g.curve }])),
+    [guesses],
+  );
+  const [from, to] = yearSpan(puzzle.t0, puzzle.curve.length);
+  const label = `monthly views of the mystery article, ${from} to ${to}${category ? `: ${withArticle(category)}` : ""}`;
+  return (
+    <Chart
+      t0={puzzle.t0}
+      answer={puzzle.curve}
+      misses={misses}
+      alike={over ? (lookalikes?.[0]?.curve ?? null) : null}
+      highlight={null}
+      label={label}
+    />
+  );
+}

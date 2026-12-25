@@ -1,0 +1,79 @@
+@font-face {
+  font-family: "Inter Tight";
+  src: url("/fonts/inter-tight-latin.woff2") format("woff2");
+  font-weight: 400 600;
+  font-display: block;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); }
+body { font: 500 var(--size-s) / var(--leading-s) var(--font); }
+p, h1, h2, ol { margin: 0; padding: 0; }
+h1 { font: inherit; }
+ol { list-style: none; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; border-radius: 0; }
+:focus-visible { outline: var(--focus) solid var(--accent); outline-offset: 4px; }
+.dim { color: var(--text-2); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* One screen: small text on top, the chart takes what's left, the play row at the bottom. */
+.screen {
+  height: 100dvh;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  padding: var(--margin) 0 var(--margin) var(--margin);
+  overflow: hidden;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  column-gap: var(--gutter);
+  padding-right: var(--margin);
+}
+
+/* Top: three verticals of small text. */
+.top { align-items: start; }
+.mark { grid-column: 1 / span 3; }
+.wordmark { display: block; width: 100%; height: auto; overflow: visible; }
+.wordmark .letters { font-family: var(--font); font-weight: 500; }
+.wordmark .trend { fill: var(--quiet); }
+.wordmark .setter { fill: var(--ink); }
+.wordmark .dots { fill: var(--accent); }
+.top .a { grid-column: 5 / span 2; }
+.top .b { grid-column: 7 / span 3; }
+.top .c { grid-column: 12 / span 1; justify-self: end; }
+.pattern { letter-spacing: 0.18em; white-space: pre-wrap; }
+
+/* The chart: the one large form. It runs off the right edge. */
+.chart { position: relative; min-height: 0; margin-top: calc(var(--unit) * 3); }
+.chart svg { position: absolute; inset: 0; overflow: visible; }
+.chart .answer { fill: var(--accent); }
+.chart .alike { fill: none; stroke: var(--ink); stroke-width: var(--alike-stroke); stroke-linejoin: round; }
+.chart .miss {
+  --rest: color-mix(in srgb, var(--quiet), var(--c) 35%);
+  fill: var(--rest);
+  opacity: 0.55;
+  transition: fill 0.15s, opacity 0.15s;
+}
+.chart .miss.hot { fill: var(--c); opacity: 1; }
+.chart .years { fill: var(--text-2); font: 500 var(--size-s) var(--font); }
+.chart .failed { position: absolute; top: 0; left: 0; }
+.link { text-decoration: underline; text-underline-offset: 0.2em; }
+
+/* Bottom: the play row. Filled in by the guess input and slots. */
+.play { margin-top: calc(var(--unit) * 4); align-items: end; min-height: calc(var(--size-l) * 2.4); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .chart .answer { animation: draw 1.2s cubic-bezier(0.3, 0, 0.2, 1) both; }
+}
+@keyframes draw {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+
+@media (max-width: 600px) {
+  .mark { grid-column: 1 / span 4; }
+  .top .a { grid-column: 5 / span 2; justify-self: end; text-align: right; }
+  .top .b { grid-column: 1 / -1; margin-top: calc(var(--unit) * 2); }
+  .top .c { display: none; }
+}

@@ -1,0 +1,64 @@
+import type { Curve } from "@trendsetter/core";
+import { COPY } from "./copy";
+import { longDate, withArticle } from "./format";
+import type { Game } from "./game/reducer";
+import { useTheme } from "./theme";
+import { Wordmark } from "./title/Wordmark";
+
+interface Props {
+  game: Game | null;
+  yesterday: Curve | null | undefined;
+}
+
+export function Header({ game, yesterday }: Props) {
+  const [theme, toggle] = useTheme();
+  const other = theme === "dark" ? "light" : "dark";
+  return (
+    <header className="top grid">
+      <h1 className="mark">
+        <Wordmark curve={yesterday} />
+      </h1>
+      {game && (
+        <>
+          <p className="a">
+            no. {game.puzzle.number}
+            <br />
+            <span className="dim">{longDate(game.puzzle.date)}</span>
+          </p>
+          <Clue game={game} />
+        </>
+      )}
+      <p className="c">
+        <button type="button" onClick={toggle} aria-label={`switch to ${other} theme`}>
+          {other}
+        </button>
+      </p>
+    </header>
+  );
+}
+
+function Clue({ game }: { game: Game }) {
+  if (!game.category) {
+    return (
+      <p className="b">
+        {COPY.rules}
+        <br />
+        <span className="dim">{COPY.categoryLater}</span>
+      </p>
+    );
+  }
+  return (
+    <p className="b">
+      {withArticle(game.category)}
+      <br />
+      {game.letterHint ? (
+        <>
+          <span className="dim">{COPY.letters}</span>{" "}
+          <span className="pattern">{game.letterHint}</span>
+        </>
+      ) : (
+        <span className="dim">{COPY.rules}</span>
+      )}
+    </p>
+  );
+}

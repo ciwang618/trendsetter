@@ -54,6 +54,11 @@ describe("reducer", () => {
     expect(reducer(loaded, { type: "loadFailed" })).toBe(loaded);
   });
 
+  it("goes back to loading on a retry after an error", () => {
+    expect(reducer({ phase: "error" }, { type: "retried" })).toEqual({ phase: "loading" });
+    expect(reducer(loaded, { type: "retried" })).toBe(loaded);
+  });
+
   it("marks a guess in flight and ignores a second submit", () => {
     const sent = reducer(loaded, { type: "submitted" });
     expect(sent).toMatchObject({ pending: true });

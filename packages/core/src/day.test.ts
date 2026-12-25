@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import fixtures from "../../../fixtures/day.json";
-import { EPOCH, dayIndex, isServableDate, localDate, puzzleNumber } from "./day";
+import { EPOCH, addDays, dayIndex, isServableDate, localDate, puzzleNumber } from "./day";
 
 describe("day", () => {
   it("rejects malformed and impossible dates", () => {
@@ -23,6 +23,15 @@ describe("day", () => {
     expect(localDate(new Date(2027, 0, 5))).toBe("2027-01-05");
   });
 });
+describe("addDays", () => {
+  it("crosses months, years and leap days", () => {
+    expect(addDays("2027-01-01", -1)).toBe("2026-12-31");
+    expect(addDays("2028-02-28", 1)).toBe("2028-02-29");
+    expect(addDays("2027-02-28", 1)).toBe("2027-03-01");
+    expect(addDays("2027-02-30", 1)).toBeNull();
+  });
+});
+
 describe("day fixtures", () => {
   it("uses the fixture epoch", () => {
     expect(EPOCH).toBe(fixtures.epoch);

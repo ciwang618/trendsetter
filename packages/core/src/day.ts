@@ -38,3 +38,8 @@ export function isServableDate(date: string, nowMs: number = Date.now()): boolea
   if (d === null) return false;
   return Math.abs(d - Math.floor(nowMs / DAY_MS)) <= 1;
 }
+/** The calendar date `days` after `date` (negative for before), or null if `date` is invalid. */
+export function addDays(date: string, days: number): IsoDate | null {
+  const d = dayIndex(date);
+  return d === null ? null : new Date((d + days) * DAY_MS).toISOString().slice(0, 10);
+}
