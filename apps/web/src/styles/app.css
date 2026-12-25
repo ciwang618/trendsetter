@@ -59,6 +59,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 }
 .chart .miss.hot { --mix: 100%; opacity: 1; }
 .chart .years { fill: var(--text-2); font: 500 var(--size-s) var(--font); }
+.chart .word { fill: var(--accent); font-family: var(--font); font-weight: 500; letter-spacing: var(--track-l); }
 .chart .failed { position: absolute; top: 0; left: 0; }
 .link { text-decoration: underline; text-underline-offset: 0.2em; }
 
@@ -125,7 +126,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   color: var(--c, inherit);
 }
 .slots .won .score { background: var(--accent); }
-.slots .name { overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.slots .name { hyphens: auto; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 
 @property --mix {
   syntax: "<percentage>";
@@ -142,6 +143,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   .chart .answer { animation: draw 1.2s cubic-bezier(0.3, 0, 0.2, 1) both; }
   /* New guess: draws in at full colour, holds 1 s, fades to its resting tint over 0.4 s. */
   .chart .miss.fresh { animation: draw 0.8s ease-out both, settle 0.4s ease 1.8s backwards; }
+  /* On a solve the answer's name drops onto the zero line. */
+  .chart .word.drop { animation: drop 0.6s cubic-bezier(0.3, 1.4, 0.5, 1) both; }
   /* Its score counts up while the curve draws. */
   .slots .score.counting .value { display: none; }
   .slots .score.counting::after {
@@ -149,6 +152,9 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
     content: counter(score) / "";
     animation: count 0.8s ease-out both;
   }
+}
+@keyframes drop {
+  from { transform: translateY(-0.8em); opacity: 0; }
 }
 @keyframes settle {
   from { --mix: 100%; opacity: 1; }
@@ -161,6 +167,15 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   from { clip-path: inset(0 100% 0 0); }
   to { clip-path: inset(0 0 0 0); }
 }
+
+/* End of game: verdict, share and stats replace the entry. */
+.verdict { grid-column: 1 / span 5; display: grid; row-gap: calc(var(--unit) * 1.5); align-self: end; }
+.verdict .l { font-size: var(--size-l); line-height: var(--leading-l); letter-spacing: var(--track-l); }
+.verdict pre { font: inherit; margin: 0; }
+.verdict .row { display: flex; gap: calc(var(--gutter) * 2); align-items: end; }
+.copy { font-weight: 600; background: var(--accent); color: var(--bg); padding: calc(var(--unit) * 1.5) calc(var(--unit) * 3); }
+.alikes li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.num { font-variant-numeric: tabular-nums; }
 
 @media (max-width: 600px) {
   .mark { grid-column: 1 / span 4; }

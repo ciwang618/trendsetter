@@ -38,6 +38,20 @@ export function Header({ game, yesterday }: Props) {
 }
 
 function Clue({ game }: { game: Game }) {
+  if (game.lookalikes && game.answer) {
+    return (
+      <div className="b">
+        <p>{COPY.alsoShaped}</p>
+        <ol className="alikes">
+          {game.lookalikes.map((l, i) => (
+            <li key={l.title} className={i ? "dim" : undefined}>
+              <span className="num">{l.score}</span>&ensp;{l.title}
+            </li>
+          ))}
+        </ol>
+      </div>
+    );
+  }
   if (!game.category) {
     return (
       <p className="b">

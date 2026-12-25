@@ -8,4 +8,8 @@ export const COPY = {
   alreadyGuessed: "You already tried that.",
   network: "That didn't go through. Try again.",
   retry: "try again",
+  alsoShaped: "also shaped like this",
+  copy: "copy result",
+  copied: "copied",
+  copyFailed: "selected, copy it",
 } as const;

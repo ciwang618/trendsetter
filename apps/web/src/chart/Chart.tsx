@@ -22,6 +22,10 @@ interface Props {
   highlight: number | null;
   /** Guess number just added: it draws in at full colour, then settles. */
   fresh: number | null;
+  /** The answer's name, set on the curve's zero line once the game is over. */
+  word: string | null;
+  /** Drop the name in (a solve in this session). */
+  drop: boolean;
   /** A tap on the chart (clears a pinned row). */
   onPress?: () => void;
   label: string;
@@ -129,7 +133,56 @@ export function Chart({ onPress, ...props }: Props) {
   );
 }
 
-function Plot({ t0, answer, misses, alike, highlight, fresh, label, width, height }: PlotProps) {
+/** px value of a rem-sized token such as --size-l. */
+function tokenPx(name: string): number {
+  const root = getComputedStyle(document.documentElement);
+  const value = root.getPropertyValue(name).trim();
+  const n = parseFloat(value);
+  return value.endsWith("rem") ? n * parseFloat(root.fontSize) : n;
+}
+
+let measureCtx: CanvasRenderingContext2D | null = null;
+function textWidth(text: string, px: number): number {
+  measureCtx ??= document.createElement("canvas").getContext("2d");
+  if (!measureCtx) return text.length * px * 0.5;
+  measureCtx.font = `500 ${px}px "Inter Tight"`;
+  return measureCtx.measureText(text).width;
+}
+
+/** Gap between the name and where the curve begins, in px. */
+const WORD_GAP = 8;
+
+/**
+ * The answer's name as one word on the zero line, ending where its curve begins. Shrinks to fit,
+ * down to half size; with less room than that it sits at the top left instead.
+ */
+const AnswerWord = memo(function AnswerWord({ word, curve, frame, drop }: { word: string; curve: Curve; frame: Frame; drop: boolean }) {
+  const place = useMemo(() => {
+    const size = tokenPx("--size-l");
+    const full = textWidth(word, size);
+    const first = curve.findIndex((v) => v != null);
+    const room = frame.x(Math.max(0, first)) - WORD_GAP;
+    if (full > 0 && room >= full / 2) {
+      return { x: room, y: frame.base - WORD_GAP / 2, size: size * Math.min(1, room / full), anchor: "end" as const };
+    }
+    const fit = Math.min(1, (frame.width / 2) / Math.max(1, full));
+    return { x: 0, y: size * fit, size: size * fit, anchor: "start" as const };
+  }, [word, curve, frame]);
+  return (
+    <text
+      className={drop ? "word drop" : "word"}
+      x={place.x}
+      y={place.y}
+      textAnchor={place.anchor}
+      style={{ fontSize: `${place.size}px` }}
+      aria-hidden="true"
+    >
+      {word}
+    </text>
+  );
+});
+
+function Plot({ t0, answer, misses, alike, highlight, fresh, label, word, drop, width, height }: PlotProps) {
   const frame = useFrame(width, height, answer.length);
   return (
     <svg viewBox={`0 0 ${width} ${height}`} width={width} height={height} role="img" aria-label={label}>
@@ -139,6 +192,7 @@ function Plot({ t0, answer, misses, alike, highlight, fresh, label, width, heigh
         <MissDots key={m.n} miss={m} frame={frame} hot={m.n === highlight} fresh={m.n === fresh} />
       ))}
       <Years t0={t0} length={answer.length} frame={frame} />
+      {word && <AnswerWord word={word} curve={answer} frame={frame} drop={drop} />}
     </svg>
   );
 }

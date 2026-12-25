@@ -9,6 +9,7 @@ import { withArticle } from "./format";
 import { Header } from "./Header";
 import { guessedBefore, initialState, outcome, reducer, type Action, type State } from "./game/reducer";
 import { loadProgress, saveProgress } from "./game/storage";
+import { EndOfGame } from "./play/EndOfGame";
 import { GuessInput } from "./play/GuessInput";
 import { Slots } from "./play/Slots";
 import { browserStore } from "./storage-browser";
@@ -102,7 +103,8 @@ function Board({ state, dispatch }: { state: Ready; dispatch: Dispatch<Action> }
   );
   const guessed = useMemo(() => new Set(guesses.map((g) => g.title)), [guesses]);
   const [from, to] = yearSpan(puzzle.t0, puzzle.curve.length);
-  const label = `monthly views of the mystery article, ${from} to ${to}${category ? `: ${withArticle(category)}` : ""}`;
+  const subject = game.answer ?? "the mystery article";
+  const label = `monthly views of ${subject}, ${from} to ${to}${category ? `: ${withArticle(category)}` : ""}`;
 
   const submit = useCallback(
     (input: string) => {
@@ -133,10 +135,14 @@ function Board({ state, dispatch }: { state: Ready; dispatch: Dispatch<Action> }
         highlight={highlight}
         fresh={fresh}
         label={label}
+        word={game.answer}
+        drop={fresh !== null && outcome(game) === "solved"}
         onPress={unpin}
       />
       <section className="play grid">
-        {!over && (
+        {over ? (
+          <EndOfGame game={game} dispatch={dispatch} />
+        ) : (
           <GuessInput
             key={guesses.length}
             onSubmit={submit}
