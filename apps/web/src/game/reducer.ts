@@ -40,7 +40,14 @@ export type Notice = "not_found" | "already_guessed" | "network";
 export type State =
   | { phase: "loading" }
   | { phase: "error" }
-  | { phase: "ready"; game: Game; pending: boolean; notice: Notice | null };
+  | {
+      phase: "ready";
+      game: Game;
+      pending: boolean;
+      notice: Notice | null;
+      /** Guess number added by the latest reply in this session, for its draw-in; null after a load. */
+      fresh: number | null;
+    };
 
 export type Action =
   | { type: "loaded"; puzzle: PuzzleResponse; saved: Progress | null; sessionId: string }
@@ -100,7 +107,13 @@ export function reducer(state: State, action: Action): State {
         sessionId: action.sessionId,
         resultSent: false,
       };
-      return { phase: "ready", game: { ...progress, puzzle: action.puzzle }, pending: false, notice: null };
+      return {
+        phase: "ready",
+        game: { ...progress, puzzle: action.puzzle },
+        pending: false,
+        notice: null,
+        fresh: null,
+      };
     }
     case "loadFailed":
       return state.phase === "loading" ? { phase: "error" } : state;
@@ -145,6 +158,7 @@ function resolve(state: State, action: Extract<Action, { type: "resolved" }>): S
     ...state,
     pending: false,
     notice: null,
+    fresh: game.guesses.length + 1,
     game: {
       ...game,
       guesses: [...game.guesses, guess],

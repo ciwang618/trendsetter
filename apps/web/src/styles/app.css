@@ -49,22 +49,113 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .chart svg { position: absolute; inset: 0; overflow: visible; }
 .chart .answer { fill: var(--accent); }
 .chart .alike { fill: none; stroke: var(--ink); stroke-width: var(--alike-stroke); stroke-linejoin: round; }
+/* --mix: how far the grey moves toward the guess colour. Animating a percentage, not a colour,
+   because light-dark() colours inside keyframes resolve wrongly in Chromium. */
 .chart .miss {
-  --rest: color-mix(in srgb, var(--quiet), var(--c) 35%);
-  fill: var(--rest);
+  --mix: 35%;
+  fill: color-mix(in srgb, var(--quiet), var(--c) var(--mix));
   opacity: 0.55;
-  transition: fill 0.15s, opacity 0.15s;
+  transition: --mix 0.15s, opacity 0.15s;
 }
-.chart .miss.hot { fill: var(--c); opacity: 1; }
+.chart .miss.hot { --mix: 100%; opacity: 1; }
 .chart .years { fill: var(--text-2); font: 500 var(--size-s) var(--font); }
 .chart .failed { position: absolute; top: 0; left: 0; }
 .link { text-decoration: underline; text-underline-offset: 0.2em; }
 
-/* Bottom: the play row. Filled in by the guess input and slots. */
-.play { margin-top: calc(var(--unit) * 4); align-items: end; min-height: calc(var(--size-l) * 2.4); }
+/* Bottom: entry on the left, six slots on the right. */
+.play { margin-top: calc(var(--unit) * 4); align-items: end; }
+.entry {
+  grid-column: 1 / span 5;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--gutter);
+  align-items: end;
+}
+.combo { min-width: 0; }
+.combo input {
+  all: unset;
+  box-sizing: border-box;
+  width: 100%;
+  font-size: var(--size-l);
+  line-height: 1.1;
+  letter-spacing: var(--track-l);
+  color: var(--ink);
+  caret-color: var(--accent);
+  box-shadow: inset 0 -3px 0 var(--ink);
+  padding-bottom: calc(var(--unit) * 0.5);
+}
+.combo input::placeholder { color: var(--quiet); }
+.combo input:focus-visible { box-shadow: inset 0 -3px 0 var(--accent); }
+.go { font-weight: 600; background: var(--ink); color: var(--bg); padding: calc(var(--unit) * 1.5) calc(var(--unit) * 3); }
+.go[aria-disabled="true"] { opacity: 0.5; cursor: progress; }
+.note { grid-column: 1 / -1; margin-top: var(--unit); min-height: calc(var(--size-s) * var(--leading-s)); color: var(--error); }
+
+/* Suggestions open upward over the chart. */
+.suggest { width: var(--trigger-width); background: var(--bg); box-shadow: 0 0 0 1px var(--quiet); }
+.suggest-list { outline: none; padding: var(--unit) 0; }
+.suggest-item { padding: var(--unit) calc(var(--unit) * 1.5); cursor: pointer; outline: none; }
+.suggest-item[data-focused] { background: var(--ink); color: var(--bg); }
+
+.slots {
+  grid-column: 7 / -1;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  column-gap: var(--gutter);
+  align-items: start;
+}
+.slots li {
+  --bar: var(--c, var(--quiet));
+  min-width: 0;
+  /* Room for the score and three lines of name from the start, so the chart never jumps. */
+  height: calc(var(--slot-bar) + var(--unit) * 2.5 + var(--size-l) * var(--leading-l) + var(--size-s) * var(--leading-s) * 3);
+  border-top: var(--slot-bar) solid var(--bar);
+  padding-top: calc(var(--unit) * 1.5);
+}
+.slots li.open { --bar: color-mix(in srgb, var(--quiet) 45%, var(--bg)); color: var(--quiet); }
+.slots li.won { --bar: var(--accent); }
+.slots li > button { display: grid; row-gap: var(--unit); align-content: start; width: 100%; text-align: left; }
+.slots li.won { display: grid; row-gap: var(--unit); align-content: start; }
+.slots .score {
+  display: block;
+  font-size: var(--size-l);
+  line-height: var(--leading-l);
+  letter-spacing: var(--track-l);
+  font-variant-numeric: tabular-nums;
+  height: calc(var(--size-l) * var(--leading-l));
+  color: var(--c, inherit);
+}
+.slots .won .score { background: var(--accent); }
+.slots .name { overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+
+@property --mix {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 35%;
+}
+@property --n {
+  syntax: "<integer>";
+  inherits: false;
+  initial-value: 0;
+}
 
 @media (prefers-reduced-motion: no-preference) {
   .chart .answer { animation: draw 1.2s cubic-bezier(0.3, 0, 0.2, 1) both; }
+  /* New guess: draws in at full colour, holds 1 s, fades to its resting tint over 0.4 s. */
+  .chart .miss.fresh { animation: draw 0.8s ease-out both, settle 0.4s ease 1.8s backwards; }
+  /* Its score counts up while the curve draws. */
+  .slots .score.counting .value { display: none; }
+  .slots .score.counting::after {
+    counter-reset: score var(--n);
+    content: counter(score) / "";
+    animation: count 0.8s ease-out both;
+  }
+}
+@keyframes settle {
+  from { --mix: 100%; opacity: 1; }
+}
+@keyframes count {
+  from { --n: 0; }
+  to { --n: var(--score); }
 }
 @keyframes draw {
   from { clip-path: inset(0 100% 0 0); }

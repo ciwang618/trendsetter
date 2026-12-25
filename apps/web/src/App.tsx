@@ -1,4 +1,5 @@
 import { addDays, type Curve } from "@trendsetter/core";
+import type { Dispatch } from "react";
 import { useCallback, useEffect, useMemo, useReducer, useState } from "react";
 import { api, today } from "./api";
 import { Chart, type ChartMiss } from "./chart/Chart";
@@ -6,8 +7,10 @@ import { COPY } from "./copy";
 import { yearSpan } from "./chart/geometry";
 import { withArticle } from "./format";
 import { Header } from "./Header";
-import { initialState, outcome, reducer, type Game } from "./game/reducer";
+import { guessedBefore, initialState, outcome, reducer, type Action, type State } from "./game/reducer";
 import { loadProgress, saveProgress } from "./game/storage";
+import { GuessInput } from "./play/GuessInput";
+import { Slots } from "./play/Slots";
 import { browserStore } from "./storage-browser";
 
 export function App() {
@@ -62,8 +65,8 @@ export function App() {
   return (
     <div className="screen">
       <Header game={game} yesterday={yesterday} />
-      {game ? (
-        <Board game={game} />
+      {state.phase === "ready" ? (
+        <Board state={state} dispatch={dispatch} />
       ) : (
         <div className="chart">
           {state.phase === "error" && (
@@ -76,28 +79,76 @@ export function App() {
           )}
         </div>
       )}
-      <section className="play grid" aria-label="your guesses" />
     </div>
   );
 }
 
-function Board({ game }: { game: Game }) {
+type Ready = Extract<State, { phase: "ready" }>;
+
+function Board({ state, dispatch }: { state: Ready; dispatch: Dispatch<Action> }) {
+  const { game, pending, notice, fresh } = state;
   const { puzzle, guesses, category, lookalikes } = game;
   const over = outcome(game) !== "playing";
+
+  // Highlight: a hovered row beats a focused one, which beats one pinned by a tap.
+  const [hovered, setHovered] = useState<number | null>(null);
+  const [focused, setFocused] = useState<number | null>(null);
+  const [pinned, setPinned] = useState<number | null>(null);
+  const highlight = hovered ?? focused ?? pinned;
+
   const misses = useMemo<ChartMiss[]>(
     () => guesses.flatMap((g, i) => (g.correct ? [] : [{ n: i + 1, curve: g.curve }])),
     [guesses],
   );
+  const guessed = useMemo(() => new Set(guesses.map((g) => g.title)), [guesses]);
   const [from, to] = yearSpan(puzzle.t0, puzzle.curve.length);
   const label = `monthly views of the mystery article, ${from} to ${to}${category ? `: ${withArticle(category)}` : ""}`;
+
+  const submit = useCallback(
+    (input: string) => {
+      if (guessedBefore(game, input)) {
+        dispatch({ type: "rejected", notice: "already_guessed" });
+        return;
+      }
+      const guessNumber = game.guesses.length + 1;
+      dispatch({ type: "submitted" });
+      api.guess({ date: puzzle.date, input, guessNumber }).then(
+        (response) => dispatch({ type: "resolved", date: puzzle.date, guessNumber, input, response }),
+        () => dispatch({ type: "rejected", notice: "network" }),
+      );
+    },
+    [game, puzzle.date, dispatch],
+  );
+  const clearNotice = useCallback(() => dispatch({ type: "noticeCleared" }), [dispatch]);
+  const pin = useCallback((n: number) => setPinned((p) => (p === n ? null : n)), []);
+  const unpin = useCallback(() => setPinned(null), []);
+
   return (
-    <Chart
-      t0={puzzle.t0}
-      answer={puzzle.curve}
-      misses={misses}
-      alike={over ? (lookalikes?.[0]?.curve ?? null) : null}
-      highlight={null}
-      label={label}
-    />
+    <>
+      <Chart
+        t0={puzzle.t0}
+        answer={puzzle.curve}
+        misses={misses}
+        alike={over ? (lookalikes?.[0]?.curve ?? null) : null}
+        highlight={highlight}
+        fresh={fresh}
+        label={label}
+        onPress={unpin}
+      />
+      <section className="play grid">
+        {!over && (
+          <GuessInput
+            key={guesses.length}
+            onSubmit={submit}
+            onEdit={clearNotice}
+            notice={notice}
+            pending={pending}
+            guessed={guessed}
+            autoFocus={fresh !== null}
+          />
+        )}
+        <Slots guesses={guesses} fresh={fresh} onHover={setHovered} onFocus={setFocused} onPin={pin} />
+      </section>
+    </>
   );
 }

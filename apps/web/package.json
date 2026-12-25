@@ -8,13 +8,15 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "size": "vite build && node scripts/check-size.mjs"
   },
   "dependencies": {
     "@trendsetter/core": "workspace:*",
     "d3-scale": "^4.0.3",
     "d3-shape": "^3.2.1",
     "react": "^19.3.1",
+    "react-aria-components": "^1.23.0",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {

@@ -38,7 +38,7 @@ const FIVE_MISSES: [string, GuessResponse][] = [1, 2, 3, 4, 5].map((i) => [
 
 describe("reducer", () => {
   it("loads a fresh game", () => {
-    expect(loaded).toMatchObject({ phase: "ready", pending: false, notice: null });
+    expect(loaded).toMatchObject({ phase: "ready", pending: false, notice: null, fresh: null });
     expect(game(loaded)).toMatchObject({ guesses: [], category: null, sessionId: "s1", resultSent: false });
   });
 
@@ -73,6 +73,8 @@ describe("reducer", () => {
     ]);
     expect(game(s).category).toBe("TV series");
     expect(outcome(game(s))).toBe("playing");
+    expect(s).toMatchObject({ fresh: 1 });
+    expect(play(s, "zzz", { status: "not_found" })).toMatchObject({ fresh: 1 });
   });
 
   it("does not use a guess for input that resolves to nothing", () => {
