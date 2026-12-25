@@ -1,0 +1,40 @@
+import type { IsoDate } from "./api";
+
+/** Day of puzzle #1. Set before launch. */
+export const EPOCH: IsoDate = "2027-01-01";
+
+const DAY_MS = 86_400_000;
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Days since 1970-01-01 for a real calendar date, otherwise null. */
+export function dayIndex(date: string): number | null {
+  if (!ISO_DATE.test(date)) return null;
+  const ms = Date.parse(`${date}T00:00:00Z`);
+  if (Number.isNaN(ms)) return null;
+  // Rejects dates like 2026-02-31 instead of rolling them into March.
+  if (new Date(ms).toISOString().slice(0, 10) !== date) return null;
+  return ms / DAY_MS;
+}
+
+/** Puzzle number for a date, or null if invalid or before the epoch. */
+export function puzzleNumber(date: string): number | null {
+  const d = dayIndex(date);
+  const e = dayIndex(EPOCH);
+  if (d === null || e === null || d < e) return null;
+  return d - e + 1;
+}
+
+/** The player's local calendar date. */
+export function localDate(now: Date = new Date()): IsoDate {
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+/** Server rule: accept dates within one day of the server's UTC date. */
+export function isServableDate(date: string, nowMs: number = Date.now()): boolean {
+  const d = dayIndex(date);
+  if (d === null) return false;
+  return Math.abs(d - Math.floor(nowMs / DAY_MS)) <= 1;
+}

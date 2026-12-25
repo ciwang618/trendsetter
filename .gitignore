@@ -6,3 +6,7 @@ db.sqlite3
 curation/pipeline/raw/
 curation/pipeline/out/
 curation/data/
+.DS_Store
+screenshots/
+docs/
+CLAUDE.md
