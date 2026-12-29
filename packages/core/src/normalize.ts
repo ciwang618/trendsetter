@@ -17,12 +17,13 @@ export function normalize(input: string): string {
 
 /** A letter with any combining marks after it. */
 const LETTER = /\p{L}\p{M}*/gu;
-/** A word's first character: one code point with its combining marks. */
-const FIRST = /^\P{M}?\p{M}*/u;
+/** Everything up to and including a word's first letter, with that letter's combining marks. */
+const FIRST = /^\P{L}*\p{L}\p{M}*/u;
 
 /**
- * Letter hint: lowercased; each space-separated word keeps its first character and every later
- * letter becomes "_". Spaces, digits and punctuation stay. "Squid Game" → "s____ g___".
+ * Letter hint: lowercased; each space-separated word keeps its first letter (and anything before
+ * it) and every later letter becomes "_". Spaces, digits and punctuation stay.
+ * "Squid Game" → "s____ g___", "Oppenheimer (film)" → "o__________ (f___)".
  */
 export function letterPattern(title: string): string {
   return title

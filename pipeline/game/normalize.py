@@ -24,8 +24,12 @@ def _is_letter(ch: str) -> bool:
 
 
 def _pattern_word(word: str) -> str:
-    # Keep the first code point and its combining marks.
-    i = 1 if word and not _is_mark(word[0]) else 0
+    # Keep everything up to and including the first letter, with that letter's combining marks.
+    i = 0
+    while i < len(word) and not _is_letter(word[i]):
+        i += 1
+    if i < len(word):
+        i += 1
     while i < len(word) and _is_mark(word[i]):
         i += 1
     out = [word[:i]]
@@ -42,7 +46,7 @@ def _pattern_word(word: str) -> str:
 
 
 def letter_pattern(title: str) -> str:
-    """Lowercased; each space-separated word keeps its first character, later letters become "_"."""
+    """Lowercased; each space-separated word keeps its first letter, later letters become "_"."""
     return " ".join(_pattern_word(w) for w in title.lower().split(" "))
 
 

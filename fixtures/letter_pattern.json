@@ -1,8 +1,8 @@
 {
-  "about": "letter_pattern(title) == expected in every language. Lowercase; each space-separated word keeps its first character (with its combining marks) and every later letter (with its combining marks) becomes _. Everything else stays.",
+  "about": "letter_pattern(title) == expected in every language. Lowercase; each space-separated word keeps everything up to and including its first letter (with that letter's combining marks), and every later letter (with its combining marks) becomes _. Everything else stays.",
   "cases": [
     { "title": "Squid Game", "expected": "s____ g___" },
-    { "title": "Oppenheimer (film)", "expected": "o__________ (____)" },
+    { "title": "Oppenheimer (film)", "expected": "o__________ (f___)" },
     { "title": "2022 FIFA World Cup", "expected": "2022 f___ w____ c__" },
     { "title": "Joker (2019 film)", "expected": "j____ (2019 f___)" },
     { "title": "Avengers: Endgame", "expected": "a_______: e______" },
@@ -11,11 +11,20 @@
     { "title": "BTS", "expected": "b__" },
     { "title": "Spider-Man", "expected": "s_____-___" },
     { "title": "COVID-19 pandemic", "expected": "c____-19 p_______" },
-    { "title": "Zoom (software)", "expected": "z___ (________)" },
+    { "title": "Zoom (software)", "expected": "z___ (s_______)" },
     { "title": "Élodie", "expected": "é_____" },
     { "title": "İstanbul", "expected": "i\u0307_______" },
     { "title": "오징어 게임", "expected": "오__ 게_" },
     { "title": "A", "expected": "a" },
-    { "title": "X", "expected": "x" }
+    { "title": "X", "expected": "x" },
+    { "title": "Wednesday (TV series)", "expected": "w________ (t_ s_____)" },
+    { "title": "(500) Days of Summer", "expected": "(500) d___ o_ s_____" },
+    { "title": "\"Weird Al\" Yankovic", "expected": "\"w____ a_\" y_______" },
+    { "title": "...Baby One More Time", "expected": "...b___ o__ m___ t___" },
+    { "title": "¿Quién?", "expected": "¿q____?" },
+    { "title": "(Élodie)", "expected": "(é_____)" },
+    { "title": "(E\u0301lodie)", "expected": "(e\u0301_____)" },
+    { "title": "C++", "expected": "c++" },
+    { "title": "1984", "expected": "1984" }
   ]
 }

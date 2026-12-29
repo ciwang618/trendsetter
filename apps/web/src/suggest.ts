@@ -8,7 +8,7 @@ export interface Suggestion {
 /** At most this many suggestions are shown. */
 export const MAX_SHOWN = 6;
 
-/** Shard entries starting with the input, minus titles already guessed, in shard order (most viewed first). */
+/** Shard entries starting with the input, minus titles already guessed, in shard order (alphabetical). */
 export function filterShard(
   shard: readonly Suggestion[],
   input: string,

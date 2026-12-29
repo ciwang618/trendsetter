@@ -1,0 +1,110 @@
+import { letterPattern, normalize } from "@trendsetter/core";
+import { describe, expect, it } from "vitest";
+import { COPY } from "../src/copy";
+import { DAY, MISSES, guess, input, open, used, sharedBrowser } from "./browser";
+
+const browser = sharedBrowser();
+
+describe("guess input", () => {
+  it("suggests alphabetically after two characters; picking fills the input, Enter submits", async () => {
+    const page = await open(browser(), `/?date=${DAY}`);
+    await input(page).pressSequentially("s");
+    expect(await page.getByRole("option").count()).toBe(0);
+    await input(page).pressSequentially("q");
+    await page.getByRole("option").first().waitFor();
+    const options = await page.getByRole("option").allInnerTexts();
+    expect(options.length).toBeGreaterThan(0);
+    expect(options.length).toBeLessThanOrEqual(6);
+    const keys = options.map(normalize);
+    expect(keys).toEqual([...keys].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)));
+
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Enter");
+    await expect.poll(() => input(page).inputValue()).toBe(options[0]);
+    expect(await used(page).count()).toBe(0);
+    await page.keyboard.press("Enter");
+    await expect.poll(() => used(page).count()).toBe(1);
+    expect(await input(page).inputValue()).toBe("");
+  });
+
+  it("submits what was typed; unknown and repeated guesses don't use a turn", async () => {
+    const page = await open(browser(), `/?date=${DAY}`);
+    await guess(page, "stranger things");
+
+    await input(page).fill("zzzz nope");
+    await input(page).press("Enter");
+    await expect.poll(() => page.locator(".note").innerText()).toBe(COPY.notFound);
+    expect(await input(page).inputValue()).toBe("zzzz nope");
+
+    await input(page).fill("Stranger_Things");
+    await page.getByRole("button", { name: "guess", exact: true }).click();
+    await expect.poll(() => page.locator(".note").innerText()).toBe(COPY.alreadyGuessed);
+    expect(await used(page).count()).toBe(1);
+
+    await input(page).fill("");
+    expect(await page.locator(".note").innerText()).toBe("");
+  });
+});
+
+describe("a day's game", () => {
+  it("shows the category after one miss and the letters after five", async () => {
+    const page = await open(browser(), `/?date=${DAY}`);
+    await expect.poll(() => page.locator(".top .b").innerText()).toContain(COPY.categoryLater);
+    await guess(page, MISSES[0] ?? "");
+    expect(await page.locator(".top .b").innerText()).not.toContain(COPY.categoryLater);
+    expect(await page.locator(".chart .miss").count()).toBe(1);
+    for (const g of MISSES.slice(1, 4)) await guess(page, g);
+    expect(await page.locator(".pattern").count()).toBe(0);
+    await guess(page, MISSES[4] ?? "");
+    expect(await page.locator(".pattern").innerText()).toBe(letterPattern("Wednesday (TV series)"));
+  });
+
+  it("ends after six misses, reveals the answer and keeps it across a reload", async () => {
+    const page = await open(browser(), `/?date=${DAY}`);
+    for (const g of MISSES) await guess(page, g);
+    expect(await input(page).count()).toBe(0);
+    expect(await page.locator(".chart").innerText()).toContain("Wednesday (TV series)");
+    const share = await page.locator(".verdict").innerText();
+    expect(share).toContain("trendsetter #11 · wikipedia");
+    expect(share).toMatch(/closest \d+/);
+
+    await page.reload();
+    await page.locator(".verdict").waitFor();
+    expect(await used(page).count()).toBe(6);
+    expect(await page.locator(".alikes li").count()).toBe(5);
+  });
+
+  it("solves, shows stats and copies the share text", async () => {
+    const page = await open(browser(), `/?date=${DAY}`, { permissions: ["clipboard-read", "clipboard-write"] });
+    await guess(page, "squid game");
+    await guess(page, "Wednesday (TV series)");
+    expect(await page.locator(".verdict .l").innerText()).toBe("Got it in 2.");
+    await expect.poll(() => page.locator(".stats").innerText()).toContain("solved in 1–6");
+
+    await page.getByRole("button", { name: COPY.copy }).click();
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toMatch(
+      /^trendsetter #11 · wikipedia\n.█ 2\/6$/u,
+    );
+    const history = await page.evaluate(() => localStorage.getItem("trendsetter:v1:history"));
+    expect(history).toContain(DAY);
+  });
+});
+
+describe("demo", () => {
+  it("is offered when there's no puzzle, stays out of history, and plays again from the start", async () => {
+    const page = await open(browser(), "/?date=2026-06-01");
+    await expect.poll(() => page.locator(".failed").innerText()).toContain(COPY.noPuzzle);
+    await page.getByRole("link", { name: COPY.tryDemo }).click();
+    await page.waitForURL(/\?demo$/);
+    expect(await page.locator(".top .a").innerText()).toContain(COPY.demoLine);
+
+    await guess(page, "halloween");
+    expect(await page.locator(".verdict").innerText()).toContain("trendsetter demo · wikipedia");
+    expect(await page.evaluate(() => Object.keys(localStorage))).toEqual(["trendsetter:v1:demo"]);
+
+    await page.getByRole("button", { name: COPY.playAgain }).click();
+    await input(page).waitFor();
+    expect(await used(page).count()).toBe(0);
+    expect(await page.evaluate(() => Object.keys(localStorage))).toEqual([]);
+  });
+});

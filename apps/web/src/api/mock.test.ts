@@ -139,12 +139,15 @@ describe("mock result and stats", () => {
 });
 
 describe("mock suggest", () => {
-  it("serves titles with the two-character prefix, most viewed first", async () => {
+  it("serves titles with the two-character prefix, alphabetically", async () => {
     const titles = await api.suggest("Th");
-    expect(titles.length).toBeGreaterThan(0);
+    expect(titles.length).toBeGreaterThan(1);
     for (const t of titles) expect(normalize(t).startsWith("th")).toBe(true);
+    const keys = titles.map(normalize);
+    expect(keys).toEqual([...keys].sort());
+    // Not in view order, or the list would hint at the answer.
     const total = (t: string) => article(t).views.reduce<number>((s, v) => s + (v ?? 0), 0);
-    expect(titles.map(total)).toEqual([...titles.map(total)].sort((a, b) => b - a));
+    expect(titles.map(total)).not.toEqual([...titles.map(total)].sort((a, b) => b - a));
     expect(await api.suggest("t")).toEqual([]);
   });
 });

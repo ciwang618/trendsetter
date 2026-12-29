@@ -3,9 +3,9 @@ node_modules/
 .venv/
 __pycache__/
 db.sqlite3
-curation/pipeline/raw/
-curation/pipeline/out/
-curation/data/
+pipeline/pipeline/raw/
+pipeline/pipeline/out/
+pipeline/data/
 .DS_Store
 screenshots/
 docs/

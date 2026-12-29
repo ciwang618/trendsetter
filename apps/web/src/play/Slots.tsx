@@ -50,7 +50,8 @@ export const Slots = memo(function Slots({ guesses, fresh, onHover, onFocus, onP
               aria-label={`guess ${n}: ${g.title}, score ${g.score}. show on chart`}
               onPointerEnter={(e) => e.pointerType === "mouse" && onHover(n)}
               onPointerLeave={(e) => e.pointerType === "mouse" && onHover(null)}
-              onFocus={() => onFocus(n)}
+              // Keyboard focus only: a tap focuses the button too, and must stay free to unpin.
+              onFocus={(e) => e.currentTarget.matches(":focus-visible") && onFocus(n)}
               onBlur={() => onFocus(null)}
               onClick={() => onPin(n)}
             >
