@@ -5,3 +5,4 @@ export * from "./day.ts";
 export * from "./normalize.ts";
 export * from "./display.ts";
 export * from "./layout.ts";
+export * from "./validate.ts";

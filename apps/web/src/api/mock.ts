@@ -6,6 +6,8 @@ import {
   isServableDate,
   letterPattern,
   normalize,
+  parseGuessRequest,
+  parseResultRequest,
   puzzleNumber,
   score,
   suggestPrefix,
@@ -27,7 +29,6 @@ const MIN_ANSWER_MONTHS = 24;
 const LOOKALIKES = 5;
 const SHARD_SIZE = 200;
 const TOP_MISSES = 5;
-const MAX_INPUT = 200;
 
 interface Article {
   slot: number;
@@ -169,18 +170,12 @@ export function createMockApi({ now = Date.now, latencyMs = 0 }: MockOptions = {
       return reply(response);
     },
 
-    guess({ date, input, guessNumber }: GuessRequest) {
+    guess(body: GuessRequest) {
+      const request = parseGuessRequest(body);
+      if (!request) return fail("bad_request");
+      const { date, input, guessNumber } = request;
       const answer = answerFor(date);
       if (!answer) return fail("bad_date");
-      if (
-        typeof input !== "string" ||
-        input.length > MAX_INPUT ||
-        !Number.isInteger(guessNumber) ||
-        guessNumber < 1 ||
-        guessNumber > GUESS_LIMIT
-      ) {
-        return fail("bad_request");
-      }
       const slot = ALIASES.get(normalize(input));
       const guessed = slot === undefined ? undefined : ARTICLES[slot];
       if (!guessed) return reply<GuessResponse>({ status: "not_found" });
@@ -202,9 +197,10 @@ export function createMockApi({ now = Date.now, latencyMs = 0 }: MockOptions = {
       return reply(response);
     },
 
-    result(request: ResultRequest) {
+    result(body: ResultRequest) {
+      const request = parseResultRequest(body);
+      if (!request) return fail("bad_request");
       if (!dailyAnswer(request.date)) return fail("bad_date");
-      if (!validResult(request)) return fail("bad_request");
       let day = results.get(request.date);
       if (!day) results.set(request.date, (day = new Map()));
       // Insert-or-ignore on (date, sessionId).
@@ -253,24 +249,6 @@ export function createMockApi({ now = Date.now, latencyMs = 0 }: MockOptions = {
       .map(([title, count]) => ({ title, count }));
     return { outcomes, topMisses };
   }
-}
-
-function validResult(r: ResultRequest): boolean {
-  const solvedOk =
-    r.solvedIn === null ||
-    (Number.isInteger(r.solvedIn) && r.solvedIn >= 1 && r.solvedIn <= GUESS_LIMIT);
-  return (
-    typeof r.sessionId === "string" &&
-    r.sessionId.length > 0 &&
-    r.sessionId.length <= 64 &&
-    solvedOk &&
-    Number.isInteger(r.bestScore) &&
-    r.bestScore >= 0 &&
-    r.bestScore <= 100 &&
-    Array.isArray(r.misses) &&
-    r.misses.length <= GUESS_LIMIT &&
-    r.misses.every((m) => typeof m === "string")
-  );
 }
 
 /** Small deterministic PRNG for the seeded stats. */

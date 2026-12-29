@@ -120,7 +120,7 @@ describe("mock result and stats", () => {
   it("counts a session once and adds its misses", async () => {
     const local = createMockApi({ now: () => Date.parse(`${DATE}T12:00:00Z`) });
     const before = await local.stats(DATE);
-    const result = { date: DATE, sessionId: "abc", solvedIn: 3, bestScore: 70, misses: ["Wordle"] };
+    const result = { date: DATE, sessionId: "abc", solvedIn: 3, bestScore: 70, misses: ["Wordle", "Barbie"] };
     await local.result(result);
     await local.result(result);
     const after = await local.stats(DATE);
@@ -131,7 +131,7 @@ describe("mock result and stats", () => {
   });
 
   it("rejects malformed results", async () => {
-    const base = { date: DATE, sessionId: "abc", solvedIn: null, bestScore: 10, misses: [] };
+    const base = { date: DATE, sessionId: "abc", solvedIn: 1, bestScore: 10, misses: [] }; // valid until one field is broken
     expect(await failure(api.result({ ...base, solvedIn: 7 }))).toBe("bad_request");
     expect(await failure(api.result({ ...base, bestScore: 101 }))).toBe("bad_request");
     expect(await failure(api.result({ ...base, sessionId: "" }))).toBe("bad_request");

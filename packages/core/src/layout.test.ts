@@ -6,6 +6,7 @@ import {
   MISSING,
   aliasBucket,
   curveRow,
+  decodeCurve,
   emptyRow,
   fnv1a32,
   monthsInRow,
@@ -47,6 +48,14 @@ describe("curve rows", () => {
     expect(readCurve(blob, 129)).toEqual([null, null, null, null, null]);
     // little-endian on the wire
     expect(new Uint8Array(blob, (131 % 64) * 20, 4)).toEqual(new Uint8Array([1, 0, 0, 0]));
+  });
+
+  it("decodes one curve's slice of a row", () => {
+    const blob = emptyRow(3);
+    writeCurve(blob, 65, [null, 9, 0]);
+    const slice = new Uint8Array(blob, (65 % 64) * 12, 12);
+    expect(decodeCurve(slice)).toEqual([null, 9, 0]);
+    expect(decodeCurve(new Uint8Array(blob, 0, 12))).toEqual([null, null, null]);
   });
 
   it("takes the month count from the blob, so a longer row still reads", () => {

@@ -1,5 +1,11 @@
 /** Storage layout shared by the pack step (writes) and the Worker (reads). See the spec's Storage layout. */
 
+/** Month index of every curve's first month: January 2016 (year * 12 + month - 1). */
+export const T0 = 2016 * 12;
+
+/** Per-slot metadata in a curve row's `meta` column, 64 entries; null for a slot with no page yet. */
+export type SlotMeta = { page_id: number; title: string; bot: number } | null;
+
 /** Alias rows: bucket = fnv1a32(normalized key) % ALIAS_BUCKETS. */
 export const ALIAS_BUCKETS = 4096;
 /** Curves per curve row, by slot. */
@@ -40,6 +46,17 @@ export function readCurve(blob: ArrayBuffer, slot: number): (number | null)[] {
   const view = new DataView(blob, (slot % CURVES_PER_ROW) * m * 4, m * 4);
   const out = new Array<number | null>(m);
   for (let i = 0; i < m; i++) {
+    const v = view.getUint32(i * 4, true);
+    out[i] = v === MISSING ? null : v;
+  }
+  return out;
+}
+
+/** One curve's own bytes (M little-endian Uint32), as sliced out of its row; MISSING → null. */
+export function decodeCurve(bytes: Uint8Array): (number | null)[] {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const out = new Array<number | null>(bytes.byteLength >> 2);
+  for (let i = 0; i < out.length; i++) {
     const v = view.getUint32(i * 4, true);
     out[i] = v === MISSING ? null : v;
   }
