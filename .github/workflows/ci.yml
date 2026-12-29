@@ -22,4 +22,5 @@ jobs:
       - uses: astral-sh/setup-uv@v6
       - run: uv sync
       - run: uv run ruff check .
-      - run: uv run pytest
+      # Exit 5 = no tests collected. Remove once the pipeline scripts and their tests are in.
+      - run: uv run pytest || [ $? -eq 5 ]

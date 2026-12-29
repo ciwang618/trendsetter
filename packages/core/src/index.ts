@@ -1,6 +1,7 @@
 export const GUESS_LIMIT = 6;
-export * from "./api";
-export * from "./score";
-export * from "./day";
-export * from "./normalize";
-export * from "./display";
+export * from "./api.ts";
+export * from "./score.ts";
+export * from "./day.ts";
+export * from "./normalize.ts";
+export * from "./display.ts";
+export * from "./layout.ts";

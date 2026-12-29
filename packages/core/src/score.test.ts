@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import fixtures from "../../../fixtures/scoring.json";
-import { FULL_OVERLAP, score } from "./score";
+import { FULL_OVERLAP, score } from "./score.ts";
 
 /** Dummy curve of `len` months with a repeating up-and-down shape. */
 const wave = (len: number): number[] =>

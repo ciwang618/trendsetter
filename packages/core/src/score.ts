@@ -1,4 +1,4 @@
-import type { Curve } from "./api";
+import type { Curve } from "./api.ts";
 
 /** Months of overlap needed for full weight. Shorter overlaps are scaled down. */
 export const FULL_OVERLAP = 24;
@@ -55,6 +55,6 @@ export function score(a: Curve, b: Curve): number {
   }
   const r = Math.min(1, Math.max(0, sxy / Math.sqrt(sxx * syy)));
   const w = Math.min(1, k / FULL_OVERLAP);
-  // floor(x + 0.5), not Math.round: the Python implementation must give the same result.
+  // floor(x + 0.5), as the spec writes it, so fixtures can state the rounding exactly.
   return Math.floor(r * w * 100 + 0.5);
 }

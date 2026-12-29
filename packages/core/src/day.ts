@@ -1,4 +1,4 @@
-import type { IsoDate } from "./api";
+import type { IsoDate } from "./api.ts";
 
 /** Day of puzzle #1. Set before launch. */
 export const EPOCH: IsoDate = "2027-01-01";
@@ -43,6 +43,14 @@ export function isServableDate(date: string, nowMs: number = Date.now()): boolea
   if (d === null) return false;
   return Math.abs(d - Math.floor(nowMs / DAY_MS)) <= 1;
 }
+/** Archive rule: any puzzle from EPOCH up to one day after the server's UTC date can be played. */
+export function isArchiveDate(date: string, nowMs: number = Date.now()): boolean {
+  const d = dayIndex(date);
+  const e = dayIndex(EPOCH);
+  if (d === null || e === null) return false;
+  return d >= e && d <= Math.floor(nowMs / DAY_MS) + 1;
+}
+
 /** The calendar date `days` after `date` (negative for before), or null if `date` is invalid. */
 export function addDays(date: string, days: number): IsoDate | null {
   const d = dayIndex(date);

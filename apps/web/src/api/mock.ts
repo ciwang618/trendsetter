@@ -51,7 +51,7 @@ const ARTICLES: Article[] = data.articles.map((a, slot) => ({
   total: a.views.reduce<number>((s, v) => s + (v ?? 0), 0),
 }));
 
-/** Shard order: normalized title by code point, then title. Matches Python's default string sort. */
+/** Shard order: normalized title by code point, then title. The pack step must sort the same way. */
 function alphabetical(a: Article, b: Article): number {
   return codePointCompare(a.key, b.key) || codePointCompare(a.title, b.title);
 }

@@ -1,5 +1,5 @@
 /**
- * Unicode White_Space, listed out so the Python side can use the same set:
+ * Unicode White_Space:
  * U+0009–000D, U+0020, U+0085, U+00A0, U+1680, U+2000–200A, U+2028, U+2029, U+202F, U+205F, U+3000.
  */
 const WHITESPACE = /\p{White_Space}+/gu;

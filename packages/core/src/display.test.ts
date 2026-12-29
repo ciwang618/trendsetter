@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { toDisplay } from "./display";
+import { toDisplay } from "./display.ts";
 
 describe("toDisplay", () => {
   it("scales to 0–1000 by the series max and keeps gaps", () => {

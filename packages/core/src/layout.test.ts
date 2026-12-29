@@ -1,0 +1,65 @@
+import { describe, expect, it } from "vitest";
+import fixtures from "../../../fixtures/layout.json";
+import {
+  ALIAS_BUCKETS,
+  CURVES_PER_ROW,
+  MISSING,
+  aliasBucket,
+  curveRow,
+  emptyRow,
+  fnv1a32,
+  monthsInRow,
+  readCurve,
+  suggestFile,
+  writeCurve,
+} from "./layout.ts";
+
+describe("fnv1a32 and alias buckets (fixtures)", () => {
+  it.each(fixtures.hash)("$key", ({ key, hash, bucket }) => {
+    expect(fnv1a32(key)).toBe(hash);
+    expect(aliasBucket(key)).toBe(bucket);
+    expect(bucket).toBeLessThan(ALIAS_BUCKETS);
+  });
+});
+
+describe("suggestFile (fixtures)", () => {
+  it.each(fixtures.suggestFile)("$prefix", ({ prefix, file }) => {
+    expect(suggestFile(prefix)).toBe(`suggest/${file}`);
+  });
+});
+
+describe("curve rows", () => {
+  it("puts 64 slots in a row", () => {
+    expect(curveRow(0)).toBe(0);
+    expect(curveRow(63)).toBe(0);
+    expect(curveRow(64)).toBe(1);
+    expect(curveRow(333_536)).toBe(5211);
+  });
+
+  it("reads back what was written, at its own offset, with gaps as null", () => {
+    const blob = emptyRow(5);
+    expect(blob.byteLength).toBe(CURVES_PER_ROW * 5 * 4);
+    expect(monthsInRow(blob.byteLength)).toBe(5);
+    writeCurve(blob, 130, [null, null, 0, 7, 4_000_000_000]);
+    writeCurve(blob, 131, [1, 2, 3, 4, 5]);
+    expect(readCurve(blob, 130)).toEqual([null, null, 0, 7, 4_000_000_000]);
+    expect(readCurve(blob, 131)).toEqual([1, 2, 3, 4, 5]);
+    expect(readCurve(blob, 129)).toEqual([null, null, null, null, null]);
+    // little-endian on the wire
+    expect(new Uint8Array(blob, (131 % 64) * 20, 4)).toEqual(new Uint8Array([1, 0, 0, 0]));
+  });
+
+  it("takes the month count from the blob, so a longer row still reads", () => {
+    const blob = emptyRow(6);
+    writeCurve(blob, 0, [1, 2, 3, 4, 5, 6]);
+    expect(readCurve(blob, 0)).toHaveLength(6);
+  });
+
+  it("refuses curves of the wrong length or values it can't store", () => {
+    const blob = emptyRow(3);
+    expect(() => writeCurve(blob, 0, [1, 2])).toThrow(RangeError);
+    expect(() => writeCurve(blob, 0, [1, -1, 2])).toThrow(RangeError);
+    expect(() => writeCurve(blob, 0, [1, 1.5, 2])).toThrow(RangeError);
+    expect(() => writeCurve(blob, 0, [1, MISSING, 2])).toThrow(RangeError);
+  });
+});

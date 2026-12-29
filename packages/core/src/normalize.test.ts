@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import letterCases from "../../../fixtures/letter_pattern.json";
 import normalizeCases from "../../../fixtures/normalize.json";
-import { letterPattern, normalize, suggestPrefix } from "./normalize";
+import { letterPattern, normalize, suggestPrefix } from "./normalize.ts";
 
 describe("normalize", () => {
   it.each(normalizeCases.cases)("normalizes $input", ({ input, expected }) => {

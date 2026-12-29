@@ -1,0 +1,89 @@
+{
+ "about": "fnv1a32(key) over the key's UTF-8 bytes, as an unsigned 32-bit integer; alias bucket = hash % 4096. Suggest file = the prefix's code points in lowercase hex, joined by '-', plus .json. Computed by an independent Python reference.",
+ "hash": [
+  {
+   "key": "",
+   "hash": 2166136261,
+   "bucket": 3525
+  },
+  {
+   "key": "a",
+   "hash": 3826002220,
+   "bucket": 2348
+  },
+  {
+   "key": "foobar",
+   "hash": 3214735720,
+   "bucket": 2408
+  },
+  {
+   "key": "squid game",
+   "hash": 3526737177,
+   "bucket": 3353
+  },
+  {
+   "key": "wednesday (tv series)",
+   "hash": 3949767333,
+   "bucket": 2725
+  },
+  {
+   "key": "pokémon",
+   "hash": 3430505993,
+   "bucket": 3593
+  },
+  {
+   "key": "오징어 게임",
+   "hash": 1071298505,
+   "bucket": 1993
+  },
+  {
+   "key": "🎃 halloween",
+   "hash": 3897405292,
+   "bucket": 3948
+  },
+  {
+   "key": "c++",
+   "hash": 1277273072,
+   "bucket": 1008
+  },
+  {
+   "key": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "hash": 2533439733,
+   "bucket": 2293
+  }
+ ],
+ "suggestFile": [
+  {
+   "prefix": "sq",
+   "file": "73-71.json"
+  },
+  {
+   "prefix": "th",
+   "file": "74-68.json"
+  },
+  {
+   "prefix": "a.",
+   "file": "61-2e.json"
+  },
+  {
+   "prefix": "/x",
+   "file": "2f-78.json"
+  },
+  {
+   "prefix": "é1",
+   "file": "e9-31.json"
+  },
+  {
+   "prefix": "오징",
+   "file": "c624-c9d5.json"
+  },
+  {
+   "prefix": "🎃h",
+   "file": "1f383-68.json"
+  },
+  {
+   "prefix": "  ",
+   "file": "20-20.json"
+  }
+ ]
+}

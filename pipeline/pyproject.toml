@@ -1,11 +1,11 @@
 [project]
 name = "pipeline"
 version = "0.1.0"
-description = "Add your description here"
-readme = "README.md"
-requires-python = ">=3.14"
+description = "Wikimedia dumps → corrected monthly curves and aliases. No scoring, normalization or hashing: those live in packages/core."
+requires-python = ">=3.12"
 dependencies = [
-    "django>=6.1.4",
+    "duckdb",
+    "indexed-bzip2",
 ]
 
 [dependency-groups]
@@ -16,4 +16,3 @@ dev = [
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
-testpaths = ["tests"]

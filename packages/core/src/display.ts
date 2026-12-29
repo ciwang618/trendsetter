@@ -1,4 +1,4 @@
-import type { Curve } from "./api";
+import type { Curve } from "./api.ts";
 
 /** Top of the drawing scale: curves are sent as value / max * DISPLAY_MAX. */
 export const DISPLAY_MAX = 1000;

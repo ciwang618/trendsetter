@@ -1,0 +1,73 @@
+/** Storage layout shared by the pack step (writes) and the Worker (reads). See the spec's Storage layout. */
+
+/** Alias rows: bucket = fnv1a32(normalized key) % ALIAS_BUCKETS. */
+export const ALIAS_BUCKETS = 4096;
+/** Curves per curve row, by slot. */
+export const CURVES_PER_ROW = 64;
+/** A month before a page's first appearance (Uint32). */
+export const MISSING = 0xffffffff;
+
+const encoder = new TextEncoder();
+
+/** FNV-1a, 32-bit, over the UTF-8 bytes of `key`. */
+export function fnv1a32(key: string): number {
+  let h = 0x811c9dc5;
+  for (const b of encoder.encode(key)) {
+    h ^= b;
+    h = Math.imul(h, 0x01000193);
+  }
+  return h >>> 0;
+}
+
+/** Alias row for a normalized key. */
+export function aliasBucket(key: string): number {
+  return fnv1a32(key) % ALIAS_BUCKETS;
+}
+
+/** Curve row holding `slot`. */
+export function curveRow(slot: number): number {
+  return Math.floor(slot / CURVES_PER_ROW);
+}
+
+/** Months per curve in a row blob. Read from the blob, never a constant, so reads during an import stay right. */
+export function monthsInRow(byteLength: number): number {
+  return byteLength / (CURVES_PER_ROW * 4);
+}
+
+/** Raw monthly views of `slot` from its row blob (little-endian Uint32); MISSING → null. */
+export function readCurve(blob: ArrayBuffer, slot: number): (number | null)[] {
+  const m = monthsInRow(blob.byteLength);
+  const view = new DataView(blob, (slot % CURVES_PER_ROW) * m * 4, m * 4);
+  const out = new Array<number | null>(m);
+  for (let i = 0; i < m; i++) {
+    const v = view.getUint32(i * 4, true);
+    out[i] = v === MISSING ? null : v;
+  }
+  return out;
+}
+
+/** Writes `views` (length M) for `slot` into its row blob. A slot with no page stays all MISSING. */
+export function writeCurve(blob: ArrayBuffer, slot: number, views: readonly (number | null)[]): void {
+  const m = monthsInRow(blob.byteLength);
+  if (views.length !== m) throw new RangeError(`curve has ${views.length} months, row has ${m}`);
+  const view = new DataView(blob, (slot % CURVES_PER_ROW) * m * 4, m * 4);
+  for (let i = 0; i < m; i++) {
+    const v = views[i];
+    if (v != null && !(Number.isInteger(v) && v >= 0 && v < MISSING)) throw new RangeError(`bad views ${v}`);
+    view.setUint32(i * 4, v ?? MISSING, true);
+  }
+}
+
+/** An empty row of `months` months: every slot MISSING. */
+export function emptyRow(months: number): ArrayBuffer {
+  const blob = new ArrayBuffer(CURVES_PER_ROW * months * 4);
+  new Uint32Array(blob).fill(MISSING);
+  return blob;
+}
+
+/** Static autocomplete file for a two-character prefix: its code points in hex ("sq" → "suggest/73-71.json"). */
+export function suggestFile(prefix: string): string {
+  const hex: string[] = [];
+  for (const ch of prefix) hex.push((ch.codePointAt(0) ?? 0).toString(16));
+  return `suggest/${hex.join("-")}.json`;
+}

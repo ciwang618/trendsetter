@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import fixtures from "../../../fixtures/day.json";
-import { EPOCH, addDays, dayIndex, isServableDate, localDate, puzzleNumber } from "./day";
+import { EPOCH, addDays, dayIndex, isArchiveDate, isServableDate, localDate, puzzleNumber } from "./day.ts";
 
 describe("day", () => {
   it("rejects malformed and impossible dates", () => {
@@ -41,5 +41,9 @@ describe("day fixtures", () => {
   });
   it.each(fixtures.servable)("serves $date at $now: $ok", ({ date, now, ok }) => {
     expect(isServableDate(date, Date.parse(now))).toBe(ok);
+  });
+
+  it.each(fixtures.archive)("archive has $date at $now: $ok", ({ date, now, ok }) => {
+    expect(isArchiveDate(date, Date.parse(now))).toBe(ok);
   });
 });
