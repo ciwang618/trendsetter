@@ -1,0 +1,82 @@
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { CURVES_PER_ROW, aliasBucket, curveRow, decodeCurve, normalize, poolDecode } from "@trendsetter/core";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { pack, type PackSummary } from "./pack.ts";
+
+// Synthetic input (test-data/make_fixture.py): 3000 pages, 12 months, two row groups, made-up curves.
+const input = new URL("../test-data", import.meta.url).pathname;
+let out: string;
+let summary: PackSummary;
+let db: DatabaseSync;
+
+beforeAll(async () => {
+  out = mkdtempSync(join(tmpdir(), "pack-test-"));
+  summary = await pack(input, out, () => {});
+  db = new DatabaseSync(":memory:");
+  db.exec(readFileSync(new URL("../../../apps/worker/migrations/0001_init.sql", import.meta.url), "utf8"));
+  for (const f of readdirSync(join(out, "d1")).sort()) db.exec(readFileSync(join(out, "d1", f), "utf8"));
+});
+afterAll(() => {
+  rmSync(out, { recursive: true, force: true });
+});
+
+const expected = (slot: number) =>
+  Array.from({ length: 12 }, (_, m) =>
+    slot === 7 ? 0 : m < slot % 5 ? null : Math.trunc(1000 + 900 * Math.sin(slot + m) + (3000 - slot)),
+  );
+
+describe("pack on a parquet file", () => {
+  it("summarizes what it wrote", () => {
+    expect(summary).toMatchObject({ pages: 3000, months: 12, curveRows: Math.ceil(3000 / 64), poolPages: 3000 });
+    expect(summary.maxStatementBytes).toBeLessThan(100_000);
+  });
+
+  it("writes every curve so the Worker's read returns it exactly", () => {
+    const stride = `(length(views) / ${CURVES_PER_ROW})`;
+    const read = db.prepare(`SELECT substr(views, ? * ${stride} + 1, ${stride}) AS views, meta FROM curve_buckets WHERE bucket = ?`);
+    for (const slot of [0, 2, 7, 63, 64, 2047, 2048, 2999]) {
+      const row = read.get(slot % CURVES_PER_ROW, curveRow(slot)) as { views: Uint8Array; meta: string };
+      expect(decodeCurve(row.views)).toEqual(expected(slot));
+      const meta = JSON.parse(row.meta)[slot % CURVES_PER_ROW];
+      expect(meta.page_id).toBe(5000 + slot);
+    }
+    expect((db.prepare("SELECT count(*) AS n FROM curve_buckets").get() as { n: number }).n).toBe(47);
+  });
+
+  it("resolves titles and aliases, giving shared keys to the more viewed page", () => {
+    const resolve = (name: string) => {
+      const key = normalize(name);
+      const row = db.prepare("SELECT map FROM alias_buckets WHERE bucket = ?").get(aliasBucket(key)) as { map: string } | undefined;
+      return row ? (JSON.parse(row.map) as Record<string, number>)[key] : undefined;
+    };
+    expect(resolve("Squid Game")).toBe(0);
+    expect(resolve("squid game (tv)")).toBe(0);
+    expect(resolve("Squid")).toBe(1);
+    expect(resolve("elodie")).toBe(3);
+    expect(resolve("오징어 게임")).toBe(4);
+    expect(resolve("page2999")).toBe(2999);
+    expect(resolve("not a page")).toBeUndefined();
+  });
+
+  it("writes autocomplete files as static assets, never for R2", () => {
+    const sq = JSON.parse(readFileSync(join(out, "assets", "suggest/73-71.json"), "utf8"));
+    expect(sq).toEqual(["Squid", "Squid Game"]);
+    const pa = JSON.parse(readFileSync(join(out, "assets", "suggest/70-61.json"), "utf8")) as string[];
+    expect(pa).toHaveLength(200);
+    const pairs = JSON.parse(readFileSync(join(out, "r2.json"), "utf8")) as { key: string; file: string }[];
+    expect(pairs.map((p) => p.key).sort((a, b) => a.localeCompare(b))).toEqual(["pool/curves.bin", "pool/titles.json"]);
+  });
+
+  it("writes the lookalike pool for R2", () => {
+    const titles = JSON.parse(readFileSync(join(out, "r2", "pool/titles.json"), "utf8")) as [number, string][];
+    const curves = readFileSync(join(out, "r2", "pool/curves.bin"));
+    expect(curves.byteLength).toBe(titles.length * 12 * 2);
+    const i = titles.findIndex(([slot]) => slot === 2);
+    const first = new DataView(curves.buffer, curves.byteOffset).getUint16(i * 24 + 2 * 2, true);
+    expect(poolDecode(first)).toBeCloseTo(expected(2)[2] ?? 0, -1);
+    expect(poolDecode(new DataView(curves.buffer, curves.byteOffset).getUint16(i * 24, true))).toBeNull();
+  });
+});

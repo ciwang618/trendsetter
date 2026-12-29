@@ -11,8 +11,25 @@
 		"enabled": true
 	},
 	"upload_source_maps": true,
+	// The game's built files and the autocomplete files (dist/suggest/), served by Cloudflare without
+	// running the Worker; only /api runs it. Players never reach R2, so R2 use can't grow with traffic.
+	"assets": {
+		"directory": "../web/dist",
+		"not_found_handling": "single-page-application",
+		"run_worker_first": [
+			"/api/*"
+		]
+	},
 	"env": {
 		"staging": {
+			// Only the import, the monthly job and /admin use R2: state files, the lookalike pool, the
+			// autocomplete bundle. No player-facing route reads it.
+			"r2_buckets": [
+				{
+					"binding": "DATA",
+					"bucket_name": "trendsetter-data"
+				}
+			],
 			"d1_databases": [
 				{
 					"binding": "DB",
@@ -21,7 +38,13 @@
 				}
 			]
 		}
-	}
+	},
+	"r2_buckets": [
+		{
+			"bucket_name": "trendsetter-data",
+			"binding": "trendsetter_data"
+		}
+	]
 	/**
 	 * Smart Placement
 	 * https://developers.cloudflare.com/workers/configuration/smart-placement/#smart-placement

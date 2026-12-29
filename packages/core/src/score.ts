@@ -8,7 +8,7 @@ export const FULL_OVERLAP = 24;
  * Similarity is computed with log1p (ln of 1 + x), then Pearson correlation with scores clipped to 0
  * Score only uses months where both have data count
  */
-export function score(a: Curve, b: Curve): number {
+export function score(a: Readonly<Curve>, b: Readonly<Curve>): number {
   const n = Math.min(a.length, b.length);
 
   // Pass 1: count shared months, sum the logs, detect constant series.

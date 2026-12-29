@@ -5,6 +5,7 @@ import {
   dayIndex,
   isServableDate,
   letterPattern,
+  compareSuggestions,
   normalize,
   parseGuessRequest,
   parseResultRequest,
@@ -52,23 +53,7 @@ const ARTICLES: Article[] = data.articles.map((a, slot) => ({
   total: a.views.reduce<number>((s, v) => s + (v ?? 0), 0),
 }));
 
-/** Shard order: normalized title by code point, then title. The pack step must sort the same way. */
-function alphabetical(a: Article, b: Article): number {
-  return codePointCompare(a.key, b.key) || codePointCompare(a.title, b.title);
-}
 
-function codePointCompare(a: string, b: string): number {
-  let i = 0;
-  let j = 0;
-  while (i < a.length && j < b.length) {
-    const x = a.codePointAt(i) ?? 0;
-    const y = b.codePointAt(j) ?? 0;
-    if (x !== y) return x - y;
-    i += x > 0xffff ? 2 : 1;
-    j += y > 0xffff ? 2 : 1;
-  }
-  return (a.length - i) - (b.length - j);
-}
 
 /** Normalized title or alias → slot. On a clash the article with more total views wins. */
 const ALIASES = new Map<string, number>();
@@ -223,7 +208,7 @@ export function createMockApi({ now = Date.now, latencyMs = 0 }: MockOptions = {
         if (a.key.startsWith(key)) picked.push(a);
         if (picked.length === SHARD_SIZE) break;
       }
-      picked.sort(alphabetical);
+      picked.sort(compareSuggestions);
       return reply(picked.map((a) => a.title));
     },
   };

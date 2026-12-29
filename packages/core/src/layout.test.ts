@@ -1,15 +1,19 @@
 import { describe, expect, it } from "vitest";
 import fixtures from "../../../fixtures/layout.json";
+import { score } from "./score.ts";
 import {
   ALIAS_BUCKETS,
   CURVES_PER_ROW,
   MISSING,
+  POOL_MISSING,
   aliasBucket,
   curveRow,
   decodeCurve,
   emptyRow,
   fnv1a32,
   monthsInRow,
+  poolDecode,
+  poolEncode,
   readCurve,
   suggestFile,
   writeCurve,
@@ -72,3 +76,28 @@ describe("curve rows", () => {
     expect(() => writeCurve(blob, 0, [1, MISSING, 2])).toThrow(RangeError);
   });
 });
+
+describe("lookalike pool encoding", () => {
+  it("keeps missing months missing and zero as zero", () => {
+    expect(poolEncode(null)).toBe(POOL_MISSING);
+    expect(poolDecode(POOL_MISSING)).toBeNull();
+    expect(poolEncode(0)).toBe(0);
+    expect(poolDecode(0)).toBe(0);
+  });
+
+  it("fits the largest monthly views in the data (39 million) and stays within 0.02% of them", () => {
+    for (const v of [1, 7, 1234, 39_454_985]) {
+      const back = poolDecode(poolEncode(v)) ?? 0;
+      expect(poolEncode(v)).toBeLessThan(POOL_MISSING);
+      expect(Math.abs(back - v) / v).toBeLessThan(2e-4 * Math.max(1, 1 / v) + 1e-3);
+    }
+  });
+
+  it("scores within one point of the exact score", () => {
+    const a = Array.from({ length: 60 }, (_, i) => Math.round(1000 * (2 + Math.sin(i / 3)) + i * 40));
+    const b = Array.from({ length: 60 }, (_, i) => (i < 10 ? null : Math.round(800 * (2 + Math.sin(i / 3 + 0.4)))));
+    const approx = (c: (number | null)[]) => c.map((v) => poolDecode(poolEncode(v)));
+    expect(Math.abs(score(approx(a), approx(b)) - score(a, b))).toBeLessThanOrEqual(1);
+  });
+});
+

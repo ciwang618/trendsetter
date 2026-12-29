@@ -88,3 +88,18 @@ export function suggestFile(prefix: string): string {
   for (const ch of prefix) hex.push((ch.codePointAt(0) ?? 0).toString(16));
   return `suggest/${hex.join("-")}.json`;
 }
+
+/** Lookalike pool: each month as round(log1p(views) * POOL_SCALE) in a little-endian Uint16; POOL_MISSING = no data. */
+export const POOL_SCALE = 3200;
+export const POOL_MISSING = 0xffff;
+
+/** One month for the pool. Views up to about 8e8 fit; more is clamped (no article comes close). */
+export function poolEncode(views: number | null): number {
+  if (views === null) return POOL_MISSING;
+  return Math.min(POOL_MISSING - 1, Math.round(Math.log1p(views) * POOL_SCALE));
+}
+
+/** Approximate raw views back from a pool value, for score(); within a point of the exact score. */
+export function poolDecode(value: number): number | null {
+  return value === POOL_MISSING ? null : Math.expm1(value / POOL_SCALE);
+}

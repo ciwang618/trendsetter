@@ -25,6 +25,6 @@ export interface Api {
   guess(request: GuessRequest): Promise<GuessResponse>;
   result(request: ResultRequest): Promise<void>;
   stats(date: IsoDate): Promise<StatsResponse>;
-  /** Autocomplete shard for the first two normalized characters: up to 200 titles, most viewed first. */
+  /** Autocomplete shard for the first two normalized characters: up to 200 titles, alphabetical. */
   suggest(prefix: string): Promise<string[]>;
 }

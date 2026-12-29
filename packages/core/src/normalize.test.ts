@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import letterCases from "../../../fixtures/letter_pattern.json";
 import normalizeCases from "../../../fixtures/normalize.json";
-import { letterPattern, normalize, suggestPrefix } from "./normalize.ts";
+import { compareCodePoints, compareSuggestions, letterPattern, normalize, suggestPrefix } from "./normalize.ts";
 
 describe("normalize", () => {
   it.each(normalizeCases.cases)("normalizes $input", ({ input, expected }) => {
@@ -30,3 +30,19 @@ describe("suggestPrefix", () => {
     expect(suggestPrefix("")).toBeNull();
   });
 });
+
+describe("compareCodePoints", () => {
+  it("orders by code point, so astral characters sort after the rest of the BMP", () => {
+    const words = ["\u{1F383}", "\uFFFD", "b", "a", "ab", ""];
+    expect([...words].sort(compareCodePoints)).toEqual(["", "a", "ab", "b", "\uFFFD", "\u{1F383}"]);
+    // UTF-16 order would put the pumpkin (surrogates) before U+FFFD.
+    expect(["\u{1F383}", "\uFFFD"].sort((x, y) => (x < y ? -1 : x > y ? 1 : 0))).toEqual(["\u{1F383}", "\uFFFD"]);
+  });
+
+  it("breaks ties between equal keys by title", () => {
+    const a = { key: "it", title: "It" };
+    const b = { key: "it", title: "IT" };
+    expect([a, b].sort(compareSuggestions)).toEqual([b, a]);
+  });
+});
+

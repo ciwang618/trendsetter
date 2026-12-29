@@ -122,3 +122,4 @@ async function stats(db: D1Database, date: string, now: number): Promise<Respons
 }
 
 const noStore = { headers: { "Cache-Control": "no-store" } };
+

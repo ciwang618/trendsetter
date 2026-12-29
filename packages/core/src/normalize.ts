@@ -46,3 +46,22 @@ export function suggestPrefix(input: string): string | null {
   if (second === undefined) return null;
   return key.slice(0, i + (second > 0xffff ? 2 : 1));
 }
+
+/** Orders strings by Unicode code point (not UTF-16 unit), as Python and SQLite do. */
+export function compareCodePoints(a: string, b: string): number {
+  let i = 0;
+  let j = 0;
+  while (i < a.length && j < b.length) {
+    const x = a.codePointAt(i) ?? 0;
+    const y = b.codePointAt(j) ?? 0;
+    if (x !== y) return x - y;
+    i += x > 0xffff ? 2 : 1;
+    j += y > 0xffff ? 2 : 1;
+  }
+  return (a.length - i) - (b.length - j);
+}
+
+/** Autocomplete file order: normalized title by code point, then title. */
+export function compareSuggestions(a: { key: string; title: string }, b: { key: string; title: string }): number {
+  return compareCodePoints(a.key, b.key) || compareCodePoints(a.title, b.title);
+}

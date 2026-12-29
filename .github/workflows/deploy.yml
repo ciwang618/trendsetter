@@ -1,0 +1,41 @@
+name: deploy
+# Builds the game, adds the autocomplete files from R2 as static assets, and deploys the staging Worker.
+# Deploys run here, not on a laptop, so the data never has to be on one. The import runs this after it.
+on:
+  workflow_dispatch:
+  workflow_call:
+
+concurrency: deploy
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm test
+      - run: pnpm --filter web size
+      - name: Add the autocomplete files
+        working-directory: apps/worker
+        # Before the first import there is no bundle yet: deploy without suggestions.
+        run: |
+          if pnpm exec wrangler r2 object get trendsetter-data/assets/suggest.tar.gz --file "$RUNNER_TEMP/suggest.tar.gz" --remote; then
+            tar -xzf "$RUNNER_TEMP/suggest.tar.gz" -C ../web/dist
+            echo "$(ls ../web/dist/suggest | wc -l) autocomplete files"
+          else
+            echo "::warning::No autocomplete bundle in R2 yet; deploying without suggestions."
+          fi
+      - name: Apply migrations
+        working-directory: apps/worker
+        run: pnpm exec wrangler d1 migrations apply DB --env staging --remote
+      - name: Deploy
+        working-directory: apps/worker
+        run: pnpm exec wrangler deploy --env staging

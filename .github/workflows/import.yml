@@ -1,0 +1,68 @@
+name: import
+# Packs the pipeline's state files from R2 and loads them into the staging D1 and R2.
+# Run by hand (Actions → import → Run workflow). Leave "dry run" on first: it packs and reports, writing nothing.
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Pack and report only; write nothing to D1 or R2"
+        type: boolean
+        default: true
+
+concurrency: import
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - name: Paths
+        run: |
+          echo "STATE=$RUNNER_TEMP/state" >> "$GITHUB_ENV"
+          echo "OUT=$RUNNER_TEMP/out" >> "$GITHUB_ENV"
+      - name: Download state from R2
+        working-directory: apps/worker
+        run: |
+          mkdir -p "$STATE"
+          for f in pages.parquet meta.json; do
+            pnpm exec wrangler r2 object get "trendsetter-data/state/$f" --file "$STATE/$f" --remote
+          done
+          ls -la "$STATE"
+      - name: Pack
+        run: node --max-old-space-size=8192 packages/pack/src/cli.ts --in "$STATE" --out "$OUT"
+      - name: Apply migrations
+        if: ${{ !inputs.dry_run }}
+        working-directory: apps/worker
+        run: pnpm exec wrangler d1 migrations apply DB --env staging --remote
+      - name: Import into D1
+        if: ${{ !inputs.dry_run }}
+        working-directory: apps/worker
+        # Every statement is INSERT OR REPLACE, so a failed run can be repeated.
+        run: |
+          for f in "$OUT"/d1/*.sql; do
+            echo "::group::$(basename "$f")"
+            pnpm exec wrangler d1 execute DB --env staging --remote --file "$f" --yes
+            echo "::endgroup::"
+          done
+      - name: Upload the lookalike pool and the autocomplete bundle to R2
+        if: ${{ !inputs.dry_run }}
+        working-directory: apps/worker
+        # The bundle is one object, read only by the deploy workflow; players get the files as static assets.
+        run: |
+          pnpm exec wrangler r2 bulk put trendsetter-data --filename "$OUT/r2.json" --remote
+          tar -czf "$OUT/suggest.tar.gz" -C "$OUT/assets" suggest
+          pnpm exec wrangler r2 object put trendsetter-data/assets/suggest.tar.gz --file "$OUT/suggest.tar.gz" --remote
+
+  deploy:
+    needs: import
+    if: ${{ !inputs.dry_run }}
+    uses: ./.github/workflows/deploy.yml
+    secrets: inherit
