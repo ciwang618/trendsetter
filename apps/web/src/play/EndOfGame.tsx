@@ -1,5 +1,5 @@
 import { DEMO, type StatsResponse } from "@trendsetter/core";
-import { useEffect, useRef, useState, type Dispatch } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type Dispatch } from "react";
 import { api, playerToday } from "../api";
 import { COPY } from "../copy";
 import { recordGame, summarize, type Summary } from "../game/history";
@@ -16,7 +16,11 @@ interface Props {
   fromArchive: boolean;
 }
 
-/** Replaces the input when the game ends: verdict, share text, the day's stats and the player's own. */
+/**
+ * Replaces the input when the game ends: the player's guess distribution with this game's row lit (nothing lit
+ * on a loss), share text, the day's stats and the player's other stats. The demo has no history, so it keeps a
+ * one-line verdict instead of the chart.
+ */
 export function EndOfGame({ game, dispatch, onReplay, fromArchive }: Props) {
   const solved = outcome(game) === "solved";
   const date = game.puzzle.date;
@@ -80,11 +84,16 @@ export function EndOfGame({ game, dispatch, onReplay, fromArchive }: Props) {
   const best = closestMiss(game);
   return (
     <div className="verdict">
-      {solved ? (
-        <p className="l">Got it in {game.guesses.length}.</p>
+      {summary ? (
+        <>
+          <YourStats summary={summary} />
+          <Distribution counts={summary.distribution} lit={solved ? game.guesses.length : null} />
+        </>
+      ) : solved ? (
+        <p className="l">Got it in {game.guesses.length}</p>
       ) : (
         <p>
-          It was {game.answer}.{best && ` Your closest was ${best.title}, ${best.score}.`}
+          Answer: {game.answer}.{best && ` Closest guess was ${best.title} with similarity ${best.score}.`}
         </p>
       )}
       <div className="row">
@@ -96,8 +105,6 @@ export function EndOfGame({ game, dispatch, onReplay, fromArchive }: Props) {
       {summary ? (
         <p className="dim stats">
           {stats && <DayStats stats={stats} when={fromArchive ? "that day" : "today"} />}
-          <br />
-          <YourStats summary={summary} />
         </p>
       ) : (
         <p className="dim stats">
@@ -121,25 +128,52 @@ function DayStats({ stats, when }: { stats: StatsResponse; when: "today" | "that
   const top = stats.topMisses[0];
   return (
     <>
-      {Math.round((solved / total) * 100)}% of players got it {when}.
+      {Math.round((solved / total) * 100)}% of players got it {when}
       {top && (
         <>
-          {" "}
-          <span className="keep">most common miss: {top.title}.</span>
+          {" · "}
+          <span className="keep">most common miss: {top.title}</span>
         </>
       )}
     </>
   );
 }
 
+/** Four large numbers with small labels: played, win %, streak, max streak. */
 function YourStats({ summary: s }: { summary: Summary }) {
   const rate = s.played ? Math.round((s.won / s.played) * 100) : 0;
+  const items: [number, string][] = [
+    [s.played, "played"],
+    [rate, "win %"],
+    [s.streak, "streak"],
+    [s.maxStreak, "max streak"],
+  ];
   return (
-    <>
-      you: {s.played} played · {rate}% won · streak {s.streak}, best {s.maxStreak} ·{" "}
-      <span className="keep">
-        solved in 1–6: <span className="num">{s.distribution.join(" ")}</span>
-      </span>
-    </>
+    <dl className="mine">
+      {items.map(([n, label]) => (
+        <div key={label}>
+          <dt className="dim">{label}</dt>
+          <dd className="num">{n}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** One row per guess count, bar length relative to the most common count. `lit` is this game's row. */
+function Distribution({ counts, lit }: { counts: readonly number[]; lit: number | null }) {
+  const most = Math.max(1, ...counts);
+  return (
+    <ol className="dist" aria-label={COPY.distribution}>
+      {counts.map((n, i) => (
+        <li key={i} className={i + 1 === lit ? "lit" : undefined} aria-current={i + 1 === lit ? "true" : undefined}>
+          <span className="num">{i + 1}</span>
+          <span className="track">
+            <span className="bar" style={{ "--share": n / most } as CSSProperties} />
+            <span className="num">{n}</span>
+          </span>
+        </li>
+      ))}
+    </ol>
   );
 }

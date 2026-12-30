@@ -14,12 +14,12 @@ describe("share", () => {
 
   it("writes a solve as n/6", () => {
     const game: Progress = { ...base, guesses: [g("a", 20), g("b", 60), g("c", 91), g("W", 100, true)], answer: "W" };
-    expect(shareText(42, game)).toBe("trendsetter #42 · wikipedia\n▂▅▇█ 4/6");
+    expect(shareText(42, game)).toBe("trendsetter #42 · https://trendsettr.pages.dev\n▂▅▇█ 4/6");
   });
 
   it("names the demo instead of a number", () => {
     const game: Progress = { ...base, guesses: [g("W", 100, true)], answer: "W" };
-    expect(shareText(0, game)).toBe("trendsetter demo · wikipedia\n█ 1/6");
+    expect(shareText(0, game)).toBe("trendsetter demo · https://trendsettr.pages.dev\n█ 1/6");
   });
 
   it("writes a loss with the closest score", () => {
@@ -29,6 +29,6 @@ describe("share", () => {
       answer: "W",
       guesses: [g("a", 20), g("b", 60), g("c", 91), g("d", 80), g("e", 60), g("f", 40)],
     };
-    expect(shareText(42, game)).toBe("trendsetter #42 · wikipedia\n▂▅▇▆▅▃ closest 91");
+    expect(shareText(42, game)).toBe("trendsetter #42 · https://trendsettr.pages.dev\n▂▅▇▆▅▃ closest 91");
   });
 });

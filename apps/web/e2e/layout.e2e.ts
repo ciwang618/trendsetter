@@ -26,6 +26,15 @@ describe("layout", () => {
         for (const g of MISSES) await guess(page, g);
         await page.locator(".verdict").waitFor();
         expect(await scrolls(page)).toBe(false);
+        // Phones drop the similar topics so the stats leave the curve room.
+        expect(await page.locator(".similar").isVisible()).toBe(name === "desktop");
+        // The page clips sideways overflow rather than scrolling, so check the end screen stays inside it.
+        for (const sel of [".copy", ".dist"]) {
+          const box = await page.locator(sel).boundingBox();
+          expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(size.viewport.width);
+        }
+        const chart = await page.locator(".chart").boundingBox();
+        expect(chart?.height ?? 0).toBeGreaterThan(150);
       });
     }
   }

@@ -100,8 +100,14 @@ describe("a day's game", () => {
     expect(await input(page).count()).toBe(0);
     expect(await page.locator(".chart").innerText()).toContain("Wednesday (TV series)");
     const share = await page.locator(".verdict").innerText();
-    expect(share).toContain("trendsetter #13 · wikipedia");
+    expect(share).toContain("trendsetter #13 · https://trendsettr.pages.dev");
     expect(share).toMatch(/closest \d+/);
+    // A loss: the chart only, nothing lit, no answer sentence (the answer is named on the chart).
+    const dist = page.getByRole("list", { name: COPY.distribution });
+    expect(await dist.locator("li").allInnerTexts()).toEqual(["1\n0", "2\n0", "3\n0", "4\n0", "5\n0", "6\n0"]);
+    expect(await dist.locator("[aria-current]").count()).toBe(0);
+    expect(share).not.toContain("Answer:");
+    expect(await page.locator(".mine").innerText()).toBe("played\n1\nwin %\n0\nstreak\n0\nmax streak\n0");
 
     await page.reload();
     await page.locator(".verdict").waitFor();
@@ -113,12 +119,17 @@ describe("a day's game", () => {
     const page = await open(browser(), `/?date=${DAY}`, { permissions: ["clipboard-read", "clipboard-write"] });
     await guess(page, "squid game");
     await guess(page, "Wednesday (TV series)");
-    expect(await page.locator(".verdict .l").innerText()).toBe("Got it in 2.");
-    await expect.poll(() => page.locator(".stats").innerText()).toContain("solved in 1–6");
+    // This game's row is lit; the distribution replaces "got it in" and the solved-in numbers.
+    const dist = page.getByRole("list", { name: COPY.distribution });
+    expect(await dist.locator("[aria-current]").innerText()).toBe("2\n1");
+    expect(await page.locator(".verdict .l").count()).toBe(0);
+    await expect.poll(() => page.locator(".stats").innerText()).toMatch(/^\d+% of players got it today · most common miss: /);
+    expect(await page.locator(".mine").innerText()).toBe("played\n1\nwin %\n100\nstreak\n1\nmax streak\n1");
+    expect(await page.locator(".verdict").innerText()).not.toContain("solved in");
 
     await page.getByRole("button", { name: COPY.copy }).click();
     await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toMatch(
-      /^trendsetter #13 · wikipedia\n.█ 2\/6$/u,
+      /^trendsetter #13 · https:\/\/trendsettr\.pages\.dev\n.█ 2\/6$/u,
     );
     const history = await page.evaluate(() => localStorage.getItem("trendsetter:v1:history"));
     expect(history).toContain(DAY);
@@ -134,7 +145,7 @@ describe("demo", () => {
     expect(await page.locator(".top .a").innerText()).toContain(COPY.demoLine);
 
     await guess(page, "halloween");
-    expect(await page.locator(".verdict").innerText()).toContain("trendsetter demo · wikipedia");
+    expect(await page.locator(".verdict").innerText()).toContain("trendsetter demo · https://trendsettr.pages.dev");
     expect(await page.evaluate(() => Object.keys(localStorage))).toEqual(["trendsetter:v1:demo"]);
 
     await page.getByRole("button", { name: COPY.playAgain }).click();

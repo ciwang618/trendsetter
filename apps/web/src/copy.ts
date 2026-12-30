@@ -6,6 +6,7 @@ export const COPY = {
   letters: "letters:",
   notFound: "Answer not found.",
   alreadyGuessed: "Already guessed.",
+  distribution: "your guesses to solve",
   confirmGuess: "Guess again to confirm.",
   network: "Network error, try again.",
   retry: "try again",

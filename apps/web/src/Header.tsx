@@ -71,7 +71,8 @@ export function Header({ game, yesterday, children }: Props) {
 function Clue({ game }: { game: Game }) {
   if (game.lookalikes && game.answer) {
     return (
-      <div className="b">
+      // Hidden on phones, where the end screen's stats need the room the curve would lose.
+      <div className="b similar">
         <p>{COPY.alsoShaped}</p>
         <ol className="alikes">
           {game.lookalikes.map((l, i) => (

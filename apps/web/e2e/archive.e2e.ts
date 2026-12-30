@@ -59,7 +59,7 @@ describe("archive", () => {
     expect(stored.daily).toBeNull();
     expect(JSON.parse(stored.archive ?? "{}")).toEqual({ [PAST]: 1 });
     expect(posts).toEqual([]);
-    expect(await page.locator(".stats").innerText()).toContain("streak 0");
+    expect(await page.locator(".mine div").nth(2).innerText()).toBe("streak\n0");
   });
 
   it("is linked from the game", async () => {

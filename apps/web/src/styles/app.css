@@ -184,9 +184,23 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 }
 
 /* End of game: verdict, share and stats replace the entry. */
-.verdict { grid-column: 1 / span 5; display: grid; row-gap: calc(var(--unit) * 1.5); align-self: end; }
+.verdict { grid-column: 1 / span 5; display: grid; grid-template-columns: minmax(0, 1fr); row-gap: calc(var(--unit) * 1.5); align-self: end; }
 .verdict .l { font-size: var(--size-l); line-height: var(--leading-l); letter-spacing: var(--track-l); }
-.verdict pre { font: inherit; margin: 0; }
+/* Wraps (at the space before the address on phones) instead of pushing the copy button off screen. */
+.verdict pre { font: inherit; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; }
+.verdict .copy { flex: none; }
+/* The player's numbers: large figures, small labels under them. */
+.mine { display: flex; gap: calc(var(--gutter) * 1.5); margin: 0; }
+.mine div { display: flex; flex-direction: column-reverse; }
+.mine dd { margin: 0; font-size: var(--size-l); line-height: var(--leading-l); letter-spacing: var(--track-l); }
+/* Guess distribution: thin bars like the slots', this game's row in the accent. */
+.dist { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: auto 1fr; column-gap: calc(var(--unit) * 1.5); color: var(--text-2); }
+.dist li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; }
+.dist .track { display: flex; align-items: center; gap: var(--unit); }
+/* Leaves room for the count after the longest bar. */
+.dist .bar { flex: none; height: var(--slot-bar); width: calc(var(--share) * (100% - 4ch)); min-width: var(--slot-bar); background: var(--quiet); }
+.dist .lit { color: var(--ink); }
+.dist .lit .bar { background: var(--accent); }
 .verdict .row { display: flex; gap: calc(var(--gutter) * 2); align-items: end; }
 .copy { font-weight: 600; background: var(--accent); color: var(--bg); padding: calc(var(--unit) * 1.5) calc(var(--unit) * 3); }
 .alikes li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -214,5 +228,6 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   .slots li > button, .slots li.won { row-gap: calc(var(--unit) * 0.5); }
   .slots .name { -webkit-line-clamp: 2; }
   .entry, .verdict { grid-column: 1 / -1; grid-row: 2; }
+  .similar { display: none; }
   .verdict { row-gap: var(--unit); }
 }
