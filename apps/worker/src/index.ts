@@ -4,6 +4,8 @@ import {
   GUESS_LIMIT,
   T0,
   aliasBucket,
+  archiveRange,
+  dayIndex,
   isArchiveDate,
   isServableDate,
   normalize,
@@ -12,6 +14,7 @@ import {
   puzzleNumber,
   score,
   toDisplay,
+  type ArchiveResponse,
   type GuessResponse,
   type PuzzleResponse,
   type StatsResponse,
@@ -24,23 +27,33 @@ const TOP_MISSES = 5;
 
 export default {
   async fetch(request, env): Promise<Response> {
-    const url = new URL(request.url);
     const now = Date.now();
-    switch (`${request.method} ${url.pathname}`) {
-      case "GET /api/puzzle":
-        return puzzle(env.DB, url.searchParams.get("date") ?? "", now);
-      case "POST /api/guess":
-        return guess(env.DB, await readJson(request), now);
-      case "POST /api/result":
-        return result(env.DB, await readJson(request), now);
-      case "GET /api/stats":
-        return stats(env.DB, url.searchParams.get("date") ?? "", now);
-      default:
-        if (url.pathname.startsWith("/api/admin/") && env.ADMIN_API === "true") return admin(request, env, now);
-        return url.pathname.startsWith("/api/") ? fail("bad_request", 404) : new Response("Not found", { status: 404 });
-    }
+    if (env.ADMIN_API === "true" && new URL(request.url).pathname.startsWith("/api/admin/")) return admin(request, env, now);
+    return playerApi(request, env.DB, now);
   },
 } satisfies ExportedHandler<Env>;
+
+/**
+ * The players' API: everything but /api/admin, which answers 404 here. It needs only the database, so the
+ * Pages project (pages/functions) runs this same handler for its /api/*.
+ */
+export async function playerApi(request: Request, db: D1Database, now: number): Promise<Response> {
+  const url = new URL(request.url);
+  switch (`${request.method} ${url.pathname}`) {
+    case "GET /api/puzzle":
+      return puzzle(db, url.searchParams.get("date") ?? "", now);
+    case "POST /api/guess":
+      return guess(db, await readJson(request), now);
+    case "POST /api/result":
+      return result(db, await readJson(request), now);
+    case "GET /api/archive":
+      return archive(db, url.searchParams.get("month") ?? "", now);
+    case "GET /api/stats":
+      return stats(db, url.searchParams.get("date") ?? "", now);
+    default:
+      return url.pathname.startsWith("/api/") ? fail("bad_request", 404) : new Response("Not found", { status: 404 });
+  }
+}
 
 /** Any puzzle that can be played: the demo, or a day from EPOCH to one day after today (UTC). */
 function playable(date: string, now: number): boolean {
@@ -55,6 +68,26 @@ async function puzzle(db: D1Database, date: string, now: number): Promise<Respon
   const body: PuzzleResponse = { number, date, t0: T0, curve: toDisplay(p.answerViews) };
   // Curves change only with the monthly import, so caching to the next UTC midnight is safe for every date.
   return json(body, { headers: { "Cache-Control": `public, max-age=${untilUtcMidnight(now)}` } });
+}
+
+/** The month's days that have a puzzle: one range read on the primary key, no answers. */
+async function archive(db: D1Database, month: string, now: number): Promise<Response> {
+  if (!/^\d{4}-\d{2}$/.test(month) || dayIndex(`${month}-01`) === null) return fail("bad_date");
+  const range = archiveRange(month, now);
+  const days: ArchiveResponse["days"] = [];
+  if (range) {
+    const { results } = await db
+      .prepare("SELECT date FROM puzzles WHERE date BETWEEN ? AND ? ORDER BY date")
+      .bind(range[0], range[1])
+      .all<{ date: string }>();
+    for (const { date } of results) {
+      const number = puzzleNumber(date);
+      if (number !== null) days.push({ date, number });
+    }
+  }
+  const body: ArchiveResponse = { month, days };
+  // Short: an empty started day can still be filled from the admin.
+  return json(body, { headers: { "Cache-Control": "public, max-age=300" } });
 }
 
 async function guess(db: D1Database, body: unknown, now: number): Promise<Response> {

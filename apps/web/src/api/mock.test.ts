@@ -138,6 +138,30 @@ describe("mock result and stats", () => {
   });
 });
 
+describe("mock archive", () => {
+  it("serves past days to play, but takes results only for the same day", async () => {
+    const past = "2027-01-20";
+    expect((await api.puzzle(past)).date).toBe(past);
+    const r = await api.guess({ date: past, input: mockAnswerTitle(past) ?? "", guessNumber: 1 });
+    expect(r.status).toBe("ok");
+    const request = { date: past, sessionId: "s", solvedIn: 1, bestScore: 0, misses: [] };
+    expect(await failure(api.result(request))).toBe("bad_date");
+    expect((await api.stats(past)).outcomes).toHaveLength(7);
+  });
+
+  it("lists every day of a month from EPOCH up to tomorrow", async () => {
+    const dec = await api.archive("2026-12");
+    expect(dec.days).toEqual([
+      { date: "2026-12-30", number: 1 },
+      { date: "2026-12-31", number: 2 },
+    ]);
+    const feb = await api.archive("2027-02");
+    expect(feb.days.at(-1)).toEqual({ date: "2027-02-12", number: 45 });
+    expect((await api.archive("2027-03")).days).toEqual([]);
+    expect(await failure(api.archive("2027-13"))).toBe("bad_date");
+  });
+});
+
 describe("mock suggest", () => {
   it("serves titles with the two-character prefix, alphabetically", async () => {
     const titles = await api.suggest("Th");

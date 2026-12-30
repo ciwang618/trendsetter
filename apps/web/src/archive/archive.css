@@ -1,0 +1,45 @@
+/* The archive list: the month's days are the one large form, in the chart's place. */
+.archive .month { min-height: 0; margin-top: calc(var(--unit) * 3); padding-right: var(--margin); }
+.archive .days {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+  gap: calc(var(--unit) * 2) var(--gutter);
+  align-content: start;
+}
+/* Like a guess slot: a bar on top, grey until played; a solve fills the number with the accent. */
+.archive .day {
+  --bar: color-mix(in srgb, var(--quiet) 45%, var(--bg));
+  border-top: var(--slot-bar) solid var(--bar);
+  padding-top: var(--unit);
+  min-width: 0;
+}
+.archive .day a { display: grid; row-gap: calc(var(--unit) * 0.5); color: inherit; text-decoration: none; }
+.archive .day .big {
+  font-size: var(--size-l);
+  line-height: var(--leading-l);
+  letter-spacing: var(--track-l);
+  font-variant-numeric: tabular-nums;
+}
+.archive .day .small { color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.archive .day.won { --bar: var(--accent); }
+.archive .day.won .big { background: var(--accent); color: var(--bg); }
+.archive .day.lost { --bar: var(--error); }
+.archive .day.lost .big { color: var(--quiet); }
+.archive .day.playing { --bar: var(--ink); }
+.archive .day a:hover .big { color: var(--accent); }
+.archive .day.won a:hover .big { color: var(--bg); }
+
+/* Bottom: earlier month, today's puzzle, later month, on the page's verticals. */
+.archive .pages { margin-top: calc(var(--unit) * 3); align-items: end; }
+.archive .pages .prev { grid-column: 1 / span 4; }
+.archive .pages .home { grid-column: 5 / span 4; }
+.archive .pages .next { grid-column: 9 / span 4; justify-self: end; }
+
+@media (max-width: 600px) {
+  .archive .month { margin-top: calc(var(--unit) * 2); }
+  .archive .days { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--unit) var(--gutter); }
+  .archive .day { padding-top: calc(var(--unit) * 0.5); }
+  .archive .day .status { display: none; }
+  /* One line: earlier, today's puzzle, later. */
+  .archive .pages { display: flex; justify-content: space-between; column-gap: var(--gutter); margin-top: calc(var(--unit) * 2); }
+}

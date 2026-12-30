@@ -1,7 +1,7 @@
 import { DEMO, addDays, type Curve } from "@trendsetter/core";
 import type { Dispatch } from "react";
 import { useCallback, useEffect, useMemo, useReducer, useState } from "react";
-import { ApiFailure, api, puzzleDate } from "./api";
+import { ApiFailure, api, archiveDate, puzzleDate } from "./api";
 import { Chart, type ChartMiss } from "./chart/Chart";
 import { COPY } from "./copy";
 import { yearSpan } from "./chart/geometry";
@@ -73,7 +73,7 @@ export function App() {
     <div className="screen">
       <Header game={game} yesterday={yesterday} />
       {state.phase === "ready" ? (
-        <Board state={state} dispatch={dispatch} />
+        <Board state={state} dispatch={dispatch} fromArchive={archiveDate !== null} />
       ) : (
         <div className="chart">
           {state.phase === "error" && (
@@ -102,7 +102,7 @@ export function App() {
 
 type Ready = Extract<State, { phase: "ready" }>;
 
-function Board({ state, dispatch }: { state: Ready; dispatch: Dispatch<Action> }) {
+function Board({ state, dispatch, fromArchive }: { state: Ready; dispatch: Dispatch<Action>; fromArchive: boolean }) {
   const { game, pending, notice, fresh } = state;
   const { puzzle, guesses, category } = game;
   const over = outcome(game) !== "playing";
@@ -161,7 +161,7 @@ function Board({ state, dispatch }: { state: Ready; dispatch: Dispatch<Action> }
       />
       <section className="play grid">
         {over ? (
-          <EndOfGame game={game} dispatch={dispatch} onReplay={replay} />
+          <EndOfGame game={game} dispatch={dispatch} onReplay={replay} fromArchive={fromArchive} />
         ) : (
           <GuessInput
             key={guesses.length}

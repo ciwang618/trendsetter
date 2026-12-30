@@ -8,6 +8,14 @@ import type { KeyValueStore } from "./storage";
 export type History = Record<IsoDate, number>;
 
 export const HISTORY_KEY = "trendsetter:v1:history";
+/** Games played from the archive, after their day: they count in totals, never in streaks. */
+export const ARCHIVE_HISTORY_KEY = "trendsetter:v1:archive-history";
+
+export interface Histories {
+  /** Games played on their own day. */
+  daily: History;
+  archive: History;
+}
 
 export interface Summary {
   played: number;
@@ -36,31 +44,48 @@ export function parseHistory(raw: string | null): History {
   return out;
 }
 
-/** Records a finished game in stored history and returns it. Idempotent. */
-export function recordGame(store: KeyValueStore | null, date: IsoDate, solvedIn: number | null): History {
-  let history: History = {};
+function read(store: KeyValueStore | null, key: string): History {
   try {
-    history = parseHistory(store?.getItem(HISTORY_KEY) ?? null);
+    return parseHistory(store?.getItem(key) ?? null);
   } catch {
-    // blocked storage: stats from this game alone
+    return {}; // blocked storage: stats from this game alone
   }
+}
+
+/** Both histories, for the archive screen. */
+export function loadHistories(store: KeyValueStore | null): Histories {
+  return { daily: read(store, HISTORY_KEY), archive: read(store, ARCHIVE_HISTORY_KEY) };
+}
+
+/** Records a finished game (in the archive history if played after its day) and returns both. Idempotent. */
+export function recordGame(
+  store: KeyValueStore | null,
+  date: IsoDate,
+  solvedIn: number | null,
+  fromArchive = false,
+): Histories {
+  const histories = loadHistories(store);
+  const which = fromArchive ? "archive" : "daily";
   const value = solvedIn ?? 0;
-  if (history[date] !== value) {
-    history = { ...history, [date]: value };
+  // A day already played on its own day stays there.
+  if (fromArchive && date in histories.daily) return histories;
+  if (histories[which][date] !== value) {
+    histories[which] = { ...histories[which], [date]: value };
     try {
-      store?.setItem(HISTORY_KEY, JSON.stringify(history));
+      store?.setItem(fromArchive ? ARCHIVE_HISTORY_KEY : HISTORY_KEY, JSON.stringify(histories[which]));
     } catch {
       // full or blocked: still shown for this session
     }
   }
-  return history;
+  return histories;
 }
 
-export function summarize(history: History, today: IsoDate): Summary {
+/** Totals over both histories; streaks over games played on their own day only. */
+export function summarize({ daily: history, archive }: Histories, today: IsoDate): Summary {
   const distribution: number[] = Array.from({ length: GUESS_LIMIT }, () => 0);
   let played = 0;
   let won = 0;
-  for (const n of Object.values(history)) {
+  for (const n of [...Object.values(history), ...Object.values(archive)]) {
     played++;
     if (n > 0) {
       won++;

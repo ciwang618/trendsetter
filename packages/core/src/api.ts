@@ -59,6 +59,12 @@ export interface StatsResponse {
   topMisses: { title: string; count: number }[];
 }
 
+/** GET /api/archive?month=YYYY-MM: the month's days that have a puzzle, oldest first. */
+export interface ArchiveResponse {
+  month: string;
+  days: { date: IsoDate; number: number }[];
+}
+
 export interface ApiError {
   /** forbidden: admin endpoints only. */
   error: "bad_date" | "bad_request" | "forbidden";

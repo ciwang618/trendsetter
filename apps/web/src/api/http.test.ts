@@ -25,6 +25,13 @@ describe("http api", () => {
     expect(fetcher).toHaveBeenCalledWith("/api/puzzle?date=2027-01-01", undefined);
   });
 
+  it("gets a month of the archive", async () => {
+    const body = { month: "2027-01", days: [{ date: "2027-01-01", number: 3 }] };
+    const { api, fetcher } = stub(Response.json(body));
+    expect(await api.archive("2027-01")).toEqual(body);
+    expect(fetcher).toHaveBeenCalledWith("/api/archive?month=2027-01", undefined);
+  });
+
   it("posts guesses and results as JSON", async () => {
     const { api, fetcher } = stub(Response.json({ status: "not_found" }), new Response(null, { status: 204 }));
     expect(await api.guess({ date: "demo", input: "x", guessNumber: 1 })).toEqual({ status: "not_found" });

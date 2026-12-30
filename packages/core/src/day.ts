@@ -54,6 +54,24 @@ export function isArchiveDate(date: string, nowMs: number = Date.now()): boolean
   return d >= e && d <= Math.floor(nowMs / DAY_MS) + 1;
 }
 
+/**
+ * The archive dates in a month ("YYYY-MM"): first and last, clipped to EPOCH and to one day after the
+ * server's UTC date. Null for a malformed month or one with no archive dates.
+ */
+export function archiveRange(month: string, nowMs: number = Date.now()): [IsoDate, IsoDate] | null {
+  if (!/^\d{4}-\d{2}$/.test(month)) return null;
+  const first = dayIndex(`${month}-01`);
+  const e = dayIndex(EPOCH);
+  if (first === null || e === null) return null;
+  const d = new Date(first * DAY_MS);
+  const last = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0) / DAY_MS;
+  const from = Math.max(first, e);
+  const to = Math.min(last, Math.floor(nowMs / DAY_MS) + 1);
+  if (from > to) return null;
+  const iso = (i: number) => new Date(i * DAY_MS).toISOString().slice(0, 10);
+  return [iso(from), iso(to)];
+}
+
 /** The calendar date `days` after `date` (negative for before), or null if `date` is invalid. */
 export function addDays(date: string, days: number): IsoDate | null {
   const d = dayIndex(date);

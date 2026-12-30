@@ -1,4 +1,6 @@
 import { DEMO, type Curve } from "@trendsetter/core";
+import type { ReactNode } from "react";
+import { archiveDate } from "./api";
 import { COPY } from "./copy";
 import { longDate, withArticle } from "./format";
 import type { Game } from "./game/reducer";
@@ -8,9 +10,11 @@ import { Wordmark } from "./title/Wordmark";
 interface Props {
   game: Game | null;
   yesterday: Curve | null | undefined;
+  /** Screens without a game (the archive list) put their own small text here. */
+  children?: ReactNode;
 }
 
-export function Header({ game, yesterday }: Props) {
+export function Header({ game, yesterday, children }: Props) {
   const [theme, toggle] = useTheme();
   const other = theme === "dark" ? "light" : "dark";
   return (
@@ -35,12 +39,27 @@ export function Header({ game, yesterday }: Props) {
               no. {game.puzzle.number}
               <br />
               <span className="dim">{longDate(game.puzzle.date)}</span>
+              {archiveDate && (
+                <>
+                  <br />
+                  <span className="dim">{COPY.fromArchive}</span>
+                </>
+              )}
             </p>
           )}
           <Clue game={game} />
         </>
       )}
+      {!game && children}
       <p className="c">
+        {!children && (
+          <>
+            <a className="link" href="/archive">
+              {COPY.archive}
+            </a>
+            <br />
+          </>
+        )}
         <button type="button" onClick={toggle} aria-label={`switch to ${other} theme`}>
           {other}
         </button>

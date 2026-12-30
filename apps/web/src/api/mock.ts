@@ -3,7 +3,10 @@ import {
   DEMO_NUMBER,
   DEMO_TITLE,
   GUESS_LIMIT,
+  addDays,
+  archiveRange,
   dayIndex,
+  isArchiveDate,
   isServableDate,
   letterPattern,
   compareSuggestions,
@@ -16,6 +19,7 @@ import {
   toDisplay,
   type Curve,
   type GuessRequest,
+  type ArchiveResponse,
   type GuessResponse,
   type IsoDate,
   type Lookalike,
@@ -124,7 +128,7 @@ export function createMockApi({ now = Date.now, latencyMs = 0 }: MockOptions = {
   /** The day's answer; never the demo. Results and stats only exist for days. */
   function dailyAnswer(date: string): Article | null {
     const day = dayIndex(date);
-    if (day === null || puzzleNumber(date) === null || !isServableDate(date, now())) return null;
+    if (day === null || puzzleNumber(date) === null || !isArchiveDate(date, now())) return null;
     return ELIGIBLE[day % ELIGIBLE.length] ?? null;
   }
 
@@ -184,12 +188,25 @@ export function createMockApi({ now = Date.now, latencyMs = 0 }: MockOptions = {
     result(body: ResultRequest) {
       const request = parseResultRequest(body);
       if (!request) return fail("bad_request");
-      if (!dailyAnswer(request.date)) return fail("bad_date");
+      // Same-day games only, as on the Worker.
+      if (!dailyAnswer(request.date) || !isServableDate(request.date, now())) return fail("bad_date");
       let day = results.get(request.date);
       if (!day) results.set(request.date, (day = new Map()));
       // Insert-or-ignore on (date, sessionId).
       if (!day.has(request.sessionId)) day.set(request.sessionId, request);
       return reply(undefined);
+    },
+
+    archive(month) {
+      if (!/^\d{4}-\d{2}$/.test(month) || dayIndex(`${month}-01`) === null) return fail("bad_date");
+      // Every day has a puzzle in the mock.
+      const range = archiveRange(month, now());
+      const body: ArchiveResponse = { month, days: [] };
+      for (let d: string | null = range?.[0] ?? null; range && d !== null && d <= range[1]; d = addDays(d, 1)) {
+        const number = puzzleNumber(d);
+        if (number !== null) body.days.push({ date: d, number });
+      }
+      return reply(body);
     },
 
     stats(date) {

@@ -1,4 +1,5 @@
 import type {
+  ArchiveResponse,
   GuessRequest,
   GuessResponse,
   IsoDate,
@@ -25,6 +26,8 @@ export interface Api {
   guess(request: GuessRequest): Promise<GuessResponse>;
   result(request: ResultRequest): Promise<void>;
   stats(date: IsoDate): Promise<StatsResponse>;
+  /** The month's ("YYYY-MM") days that have a puzzle, oldest first. */
+  archive(month: string): Promise<ArchiveResponse>;
   /** Autocomplete shard for the first two normalized characters: up to 200 titles, alphabetical. */
   suggest(prefix: string): Promise<string[]>;
 }

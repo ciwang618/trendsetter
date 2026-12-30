@@ -3,6 +3,7 @@ import {
   suggestFile,
   suggestPrefix,
   type ApiError,
+  type ArchiveResponse,
   type GuessResponse,
   type PuzzleResponse,
   type StatsResponse,
@@ -39,6 +40,9 @@ export function createHttpApi(fetcher: Fetch = (input, init) => fetch(input, ini
     },
     async stats(date) {
       return (await (await call(`/api/stats?date=${encodeURIComponent(date)}`)).json()) as StatsResponse;
+    },
+    async archive(month) {
+      return (await (await call(`/api/archive?month=${encodeURIComponent(month)}`)).json()) as ArchiveResponse;
     },
     async suggest(prefix) {
       const key = normalize(prefix);

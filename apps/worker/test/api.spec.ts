@@ -16,7 +16,7 @@ import {
 } from "@trendsetter/core";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { clearPuzzleCache } from "../src/data.ts";
-import worker from "../src/index.ts";
+import worker, { playerApi } from "../src/index.ts";
 
 const IncomingRequest = Request<unknown, IncomingRequestCfProperties>;
 const M = 12;
@@ -97,6 +97,32 @@ afterAll(() => {
 });
 beforeEach(() => {
   clearPuzzleCache();
+});
+
+describe("playerApi (shared with the Pages project)", () => {
+  it("serves the players' routes from the database alone, and never the admin", async () => {
+    const ok = await playerApi(new Request(`https://trendsettr.pages.dev/api/puzzle?date=${TODAY}`), env.DB, Date.now());
+    expect(ok.status).toBe(200);
+    const admin = await playerApi(new Request("https://trendsettr.pages.dev/api/admin/puzzles?from=2027-03-01&to=2027-03-02"), env.DB, Date.now());
+    expect(admin.status).toBe(404);
+  });
+});
+
+describe("GET /api/archive", () => {
+  it("lists a month's puzzle dates up to tomorrow, without answers", async () => {
+    const response = await call("GET", "/api/archive?month=2027-01");
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ month: "2027-01", days: [{ date: "2027-01-05", number: 7 }] });
+    expect(response.headers.get("Cache-Control")).toBe("public, max-age=300");
+    const march = (await (await call("GET", "/api/archive?month=2027-03")).json()) as { days: { date: string }[] };
+    expect(march.days.map((d) => d.date)).toEqual([TODAY]);
+  });
+
+  it("is empty outside the archive and refuses malformed months", async () => {
+    expect(await (await call("GET", "/api/archive?month=2027-05")).json()).toEqual({ month: "2027-05", days: [] });
+    expect(await (await call("GET", "/api/archive?month=2026-11")).json()).toEqual({ month: "2026-11", days: [] });
+    for (const m of ["2027-1", "2027-13", "", "x"]) expect((await call("GET", `/api/archive?month=${m}`)).status).toBe(400);
+  });
 });
 
 describe("GET /api/puzzle", () => {

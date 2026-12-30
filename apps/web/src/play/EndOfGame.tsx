@@ -1,6 +1,6 @@
 import { DEMO, type StatsResponse } from "@trendsetter/core";
 import { useEffect, useRef, useState, type Dispatch } from "react";
-import { api } from "../api";
+import { api, playerToday } from "../api";
 import { COPY } from "../copy";
 import { recordGame, summarize, type Summary } from "../game/history";
 import { closestMiss, outcome, resultRequest, type Action, type Game } from "../game/reducer";
@@ -12,16 +12,20 @@ interface Props {
   dispatch: Dispatch<Action>;
   /** Demo only: start the same puzzle over. */
   onReplay: () => void;
+  /** Played after its day, from the archive: no result is posted and it can't extend a streak. */
+  fromArchive: boolean;
 }
 
 /** Replaces the input when the game ends: verdict, share text, the day's stats and the player's own. */
-export function EndOfGame({ game, dispatch, onReplay }: Props) {
+export function EndOfGame({ game, dispatch, onReplay, fromArchive }: Props) {
   const solved = outcome(game) === "solved";
   const date = game.puzzle.date;
   const demo = date === DEMO;
   // The demo stays out of the player's history, results and the day's stats.
   const [summary] = useState<Summary | null>(() =>
-    demo ? null : summarize(recordGame(browserStore(), date, solved ? game.guesses.length : null), date),
+    demo
+      ? null
+      : summarize(recordGame(browserStore(), date, solved ? game.guesses.length : null, fromArchive), playerToday()),
   );
   const [stats, setStats] = useState<StatsResponse | null>(null);
   const [copy, setCopy] = useState<"idle" | "copied" | "failed">("idle");
@@ -35,8 +39,9 @@ export function EndOfGame({ game, dispatch, onReplay }: Props) {
     if (demo) return;
     let live = true;
     const request = resultRequest(initial.current);
+    // Only same-day plays count in the day's stats.
     const posted =
-      initial.current.resultSent || !request
+      fromArchive || initial.current.resultSent || !request
         ? Promise.resolve()
         : api.result(request).then(
             () => dispatch({ type: "resultSent" }),
@@ -51,7 +56,7 @@ export function EndOfGame({ game, dispatch, onReplay }: Props) {
     return () => {
       live = false;
     };
-  }, [date, demo, dispatch]);
+  }, [date, demo, dispatch, fromArchive]);
 
   useEffect(() => {
     if (copy === "idle") return;
@@ -90,7 +95,7 @@ export function EndOfGame({ game, dispatch, onReplay }: Props) {
       </div>
       {summary ? (
         <p className="dim stats">
-          {stats && <DayStats stats={stats} />}
+          {stats && <DayStats stats={stats} when={fromArchive ? "that day" : "today"} />}
           <br />
           <YourStats summary={summary} />
         </p>
@@ -109,14 +114,14 @@ export function EndOfGame({ game, dispatch, onReplay }: Props) {
   );
 }
 
-function DayStats({ stats }: { stats: StatsResponse }) {
+function DayStats({ stats, when }: { stats: StatsResponse; when: "today" | "that day" }) {
   const total = stats.outcomes.reduce((a, b) => a + b, 0);
   if (total === 0) return null;
   const solved = total - (stats.outcomes[stats.outcomes.length - 1] ?? 0);
   const top = stats.topMisses[0];
   return (
     <>
-      {Math.round((solved / total) * 100)}% of players got it today.
+      {Math.round((solved / total) * 100)}% of players got it {when}.
       {top && (
         <>
           {" "}

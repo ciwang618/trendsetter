@@ -1,0 +1,17 @@
+// The game's public address, trendsettr.pages.dev: Cloudflare Pages serves the built game (the same files the
+// Worker serves) and runs functions/ for /api/* only, with the same Worker code and the same database.
+// Deployed by .github/workflows/deploy.yml after the Workers; never from a laptop (it needs the autocomplete files).
+{
+	"$schema": "../node_modules/wrangler/config-schema.json",
+	"name": "trendsettr",
+	"pages_build_output_dir": "../../web/dist",
+	"compatibility_date": "2026-12-01",
+	// Same database as env.staging in ../wrangler.jsonc: keep in step. No R2: no player route uses it.
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "trendsetter-staging",
+			"database_id": "3d1c9c5c-1553-4ed8-a19d-a7e38b07b70b"
+		}
+	]
+}

@@ -1,16 +1,15 @@
 import { Suspense, lazy } from "react";
 import { App } from "./App";
 
-// /admin is its own chunk: players never download it.
+// /admin and the archive list are their own chunks: a player loading today's game downloads neither.
 const Admin = lazy(() => import("./admin/Admin"));
-const isAdmin = location.pathname === "/admin" || location.pathname.startsWith("/admin/");
+const Archive = lazy(() => import("./archive/Archive"));
+const path = location.pathname.replace(/\/$/, "");
+const isAdmin = path === "/admin" || path.startsWith("/admin/");
 
 export function Root() {
-  return isAdmin ? (
-    <Suspense>
-      <Admin />
-    </Suspense>
-  ) : (
-    <App />
-  );
+  if (isAdmin || path === "/archive") {
+    return <Suspense>{isAdmin ? <Admin /> : <Archive />}</Suspense>;
+  }
+  return <App />;
 }

@@ -1,5 +1,5 @@
 name: deploy
-# Builds the game, adds the autocomplete files from R2 as static assets, and deploys the staging Worker and the admin Worker.
+# Builds the game, adds the autocomplete files from R2 as static assets, and deploys the staging Worker, the admin Worker and the Pages project (the public address).
 on:
   push:
     branches: [main]
@@ -44,3 +44,12 @@ jobs:
       - name: Deploy admin Worker
         working-directory: apps/worker
         run: pnpm exec wrangler deploy --env admin
+      # The game's public address, trendsettr.pages.dev: the same files, and /api runs the same code (apps/worker/pages).
+      # The token needs Cloudflare Pages: Edit. The project is created on the first run.
+      - name: Deploy game to Pages
+        working-directory: apps/worker/pages
+        run: |
+          if ! pnpm exec wrangler pages project list | grep -qw trendsettr; then
+            pnpm exec wrangler pages project create trendsettr --production-branch main
+          fi
+          pnpm exec wrangler pages deploy --branch main --commit-dirty=true
