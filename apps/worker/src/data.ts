@@ -68,7 +68,7 @@ async function loadPuzzle(db: D1Database, date: string): Promise<Puzzle | null> 
   };
 }
 
-function parseLookalikes(text: string): { slot: number; score: number }[] {
+export function parseLookalikes(text: string): { slot: number; score: number }[] {
   const raw: unknown = JSON.parse(text);
   if (!Array.isArray(raw)) return [];
   const out: { slot: number; score: number }[] = [];
@@ -81,33 +81,59 @@ function parseLookalikes(text: string): { slot: number; score: number }[] {
   return out;
 }
 
-/**
- * One curve row by primary key: the slot's raw views and title, or null if the slot holds no page.
- * SQLite slices the slot's own bytes out of the blob (M from the blob's length, as the layout requires),
- * so about 0.5 KB crosses the wire instead of the whole 34 KB row.
- */
-export async function readSlot(db: D1Database, slot: number): Promise<{ title: string; views: Curve } | null> {
+/** Slices one slot's bytes out of its row, by primary key; M comes from the blob's length, as the layout requires. */
+function sliceQuery(db: D1Database, slot: number): D1PreparedStatement {
   const stride = `(length(views) / ${CURVES_PER_ROW})`;
-  const row = await db
+  return db
     .prepare(`SELECT substr(views, ? * ${stride} + 1, ${stride}) AS views, meta FROM curve_buckets WHERE bucket = ?`)
-    .bind(slot % CURVES_PER_ROW, curveRow(slot))
-    .first<CurveRow>();
+    .bind(slot % CURVES_PER_ROW, curveRow(slot));
+}
+
+export interface SlotPage {
+  title: string;
+  views: Curve;
+  /** Months whose views were bot-corrected. */
+  bot: number;
+}
+
+function toPage(row: CurveRow | null | undefined, slot: number): SlotPage | null {
   if (!row) return null;
   const meta = (JSON.parse(row.meta) as SlotMeta[])[slot % CURVES_PER_ROW];
   if (!meta) return null;
-  return { title: meta.title, views: decodeCurve(bytes(row.views)) };
+  return { title: meta.title, views: decodeCurve(bytes(row.views)), bot: meta.bot };
 }
 
-/** Titles for several slots, reading only the meta column of their rows, in one query. */
+/**
+ * One curve row by primary key: the slot's raw views and title, or null if the slot holds no page.
+ * Only the slot's own bytes (about 0.5 KB) cross the wire, not the whole 34 KB row.
+ */
+export async function readSlot(db: D1Database, slot: number): Promise<SlotPage | null> {
+  return toPage(await sliceQuery(db, slot).first<CurveRow>(), slot);
+}
+
+/** Several slots in one round trip (a batch of primary-key reads), in the order given. */
+export async function readSlots(db: D1Database, slots: readonly number[]): Promise<(SlotPage | null)[]> {
+  if (slots.length === 0) return [];
+  const results = await db.batch<CurveRow>(slots.map((slot) => sliceQuery(db, slot)));
+  return slots.map((slot, i) => toPage(results[i]?.results[0], slot));
+}
+
+/** D1 allows 100 bound parameters per query. */
+const MAX_PARAMS = 100;
+
+/** Titles for several slots, reading only the meta column of their rows, in one round trip. */
 export async function readTitles(db: D1Database, slots: readonly number[]): Promise<Map<number, string>> {
   const rows = [...new Set(slots.map(curveRow))];
   const titles = new Map<number, string>();
   if (rows.length === 0) return titles;
-  const { results } = await db
-    .prepare(`SELECT bucket, meta FROM curve_buckets WHERE bucket IN (${rows.map(() => "?").join(",")})`)
-    .bind(...rows)
-    .all<{ bucket: number; meta: string }>();
-  const byRow = new Map(results.map((r) => [r.bucket, JSON.parse(r.meta) as SlotMeta[]]));
+  const chunks: number[][] = [];
+  for (let i = 0; i < rows.length; i += MAX_PARAMS) chunks.push(rows.slice(i, i + MAX_PARAMS));
+  const results = await db.batch<{ bucket: number; meta: string }>(
+    chunks.map((chunk) =>
+      db.prepare(`SELECT bucket, meta FROM curve_buckets WHERE bucket IN (${chunk.map(() => "?").join(",")})`).bind(...chunk),
+    ),
+  );
+  const byRow = new Map(results.flatMap((r) => r.results).map((r) => [r.bucket, JSON.parse(r.meta) as SlotMeta[]]));
   for (const slot of slots) {
     const title = byRow.get(curveRow(slot))?.[slot % CURVES_PER_ROW]?.title;
     if (title) titles.set(slot, title);

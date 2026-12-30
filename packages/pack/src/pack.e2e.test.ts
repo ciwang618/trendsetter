@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { CURVES_PER_ROW, aliasBucket, curveRow, decodeCurve, normalize, poolDecode } from "@trendsetter/core";
+import { CURVES_PER_ROW, aliasBucket, curveRow, decodeCurve, normalize, poolDecode, score } from "@trendsetter/core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { pack, type PackSummary } from "./pack.ts";
 
@@ -14,7 +14,8 @@ let db: DatabaseSync;
 
 beforeAll(async () => {
   out = mkdtempSync(join(tmpdir(), "pack-test-"));
-  summary = await pack(input, out, () => {});
+  // The fixture has no Halloween, so a fixture page stands in as the demo.
+  summary = await pack(input, out, { demoTitle: "Page 0100", log: () => {} });
   db = new DatabaseSync(":memory:");
   db.exec(readFileSync(new URL("../../../apps/worker/migrations/0001_init.sql", import.meta.url), "utf8"));
   for (const f of readdirSync(join(out, "d1")).sort()) db.exec(readFileSync(join(out, "d1", f), "utf8"));
@@ -29,6 +30,32 @@ const expected = (slot: number) =>
   );
 
 describe("pack on a parquet file", () => {
+  it("writes the demo's puzzle with exact lookalike scores", () => {
+    const row = db.prepare("SELECT * FROM puzzles WHERE date = 'demo'").get() as Record<string, unknown>;
+    expect(row).toMatchObject({ answer_slot: 100, category: "Holiday", letter_hint: "p___ 0100" });
+    const lookalikes = JSON.parse(String(row.lookalikes)) as { slot: number; score: number }[];
+    expect(lookalikes).toHaveLength(5);
+    expect(lookalikes).toEqual(summary.demo?.lookalikes.map(({ slot, score: s }) => ({ slot, score: s })));
+    expect(summary.demo?.lookalikes.map((l) => l.title)).toEqual(lookalikes.map((l) => (l.slot < 5 ? expect.any(String) : `Page ${String(l.slot).padStart(4, "0")}`)));
+    expect(lookalikes.map((l) => l.slot)).not.toContain(100);
+    const scores = lookalikes.map((l) => l.score);
+    expect(scores).toEqual([...scores].sort((a, b) => b - a));
+    expect(scores[0]).toBe(score(expected(100), expected(lookalikes[0]?.slot ?? 0)));
+  });
+
+  it("skips the demo puzzle when its title isn't in the data", async () => {
+    const other = mkdtempSync(join(tmpdir(), "pack-test-"));
+    try {
+      const lines: string[] = [];
+      const s = await pack(input, other, { demoTitle: "No Such Page", log: (l) => lines.push(l) });
+      expect(s.demo).toBeNull();
+      expect(readdirSync(join(other, "d1"))).not.toContain("puzzles-demo.sql");
+      expect(lines.some((l) => l.includes("No Such Page"))).toBe(true);
+    } finally {
+      rmSync(other, { recursive: true, force: true });
+    }
+  });
+
   it("summarizes what it wrote", () => {
     expect(summary).toMatchObject({ pages: 3000, months: 12, curveRows: Math.ceil(3000 / 64), poolPages: 3000 });
     expect(summary.maxStatementBytes).toBeLessThan(100_000);

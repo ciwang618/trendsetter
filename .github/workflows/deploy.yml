@@ -1,7 +1,8 @@
 name: deploy
 # Builds the game, adds the autocomplete files from R2 as static assets, and deploys the staging Worker.
-# Deploys run here, not on a laptop, so the data never has to be on one. The import runs this after it.
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
   workflow_call:
 

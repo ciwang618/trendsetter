@@ -10,12 +10,12 @@
  */
 import { createWriteStream, mkdirSync, readFileSync, writeFileSync, type WriteStream } from "node:fs";
 import { dirname, join } from "node:path";
-import { T0, curveRow } from "@trendsetter/core";
+import { DEMO, DEMO_CATEGORY, DEMO_TITLE, T0, curveRow, letterPattern, score } from "@trendsetter/core";
 import { asyncBufferFromFile, parquetMetadataAsync, parquetReadObjects } from "hyparquet";
 import { compressors } from "hyparquet-compressors";
 import { PoolBuilder } from "./pool.ts";
 import { aliasRows, curveRows, suggestFiles, total, type Page } from "./rows.ts";
-import { aliasSql, curveSql } from "./sql.ts";
+import { aliasSql, curveSql, puzzleSql } from "./sql.ts";
 
 /** Curve rows per SQL file, so a failed file can be retried alone (about 34 MB each at M = 131). */
 export const ROWS_PER_FILE = 500;
@@ -31,10 +31,21 @@ export interface PackSummary {
   suggestFiles: number;
   poolPages: number;
   poolBytes: number;
+  /** The demo's answer slot and lookalikes, or null if its title isn't among the pages. */
+  demo: { slot: number; title: string; lookalikes: { slot: number; score: number; title: string }[] } | null;
   seconds: number;
 }
 
-export async function pack(input: string, out: string, log: (line: string) => void = console.log): Promise<PackSummary> {
+export interface PackOptions {
+  /** Display title of the demo's answer. */
+  demoTitle?: string;
+  log?: (line: string) => void;
+}
+
+const LOOKALIKES = 5;
+
+export async function pack(input: string, out: string, options: PackOptions = {}): Promise<PackSummary> {
+  const { demoTitle = DEMO_TITLE, log = console.log } = options;
   const meta = JSON.parse(readFileSync(join(input, "meta.json"), "utf8")) as { lastMonth: string; nextSlot: number };
   const [year, month] = meta.lastMonth.split("-").map(Number);
   if (!year || !month) throw new Error(`bad lastMonth ${meta.lastMonth}`);
@@ -67,6 +78,7 @@ export async function pack(input: string, out: string, log: (line: string) => vo
   const light: Page[] = [];
   const pool = new PoolBuilder();
   let pending: Page[] = [];
+  let demoPage: Page | undefined;
   let expectedSlot = 0;
 
   function flush(upToRow: number): void {
@@ -102,6 +114,8 @@ export async function pack(input: string, out: string, log: (line: string) => vo
       if (page.slot !== expectedSlot++) throw new Error(`slot ${page.slot} out of order`);
       if (page.views.length !== months) throw new Error(`slot ${page.slot} has ${page.views.length} months, expected ${months}`);
       const t = total(page.views);
+      // Several pages can share a display title; the most viewed one is the demo.
+      if (page.title === demoTitle && (!demoPage || t > total(demoPage.views))) demoPage = page;
       pool.add(page, t);
       pending.push(page);
       light.push({ ...page, views: [t] });
@@ -118,6 +132,39 @@ export async function pack(input: string, out: string, log: (line: string) => vo
   const aliasLines = [...aliases].map(([b, map]) => aliasSql(b, map));
   for (const s of aliasLines) maxStatement = Math.max(maxStatement, Buffer.byteLength(s));
   writeFileSync(join(out, "d1", "aliases.sql"), aliasLines.join("\n") + "\n");
+
+  // The demo's puzzle row, with exact lookalike scores from a second pass over every curve.
+  let demo: PackSummary["demo"] = null;
+  if (demoPage) {
+    const answer = demoPage;
+    const ranked: { slot: number; score: number; total: number }[] = [];
+    let start = 0;
+    for (const group of metadata.row_groups) {
+      const end = start + Number(group.num_rows);
+      const rows = await parquetReadObjects({ file, metadata, compressors, rowStart: start, rowEnd: end, columns: ["slot", "views"] });
+      for (const r of rows) {
+        const slot = Number(r.slot);
+        if (slot === answer.slot) continue;
+        const views = r.views as (number | null)[];
+        ranked.push({ slot, score: score(answer.views, views), total: total(views) });
+      }
+      start = end;
+    }
+    ranked.sort((a, b) => b.score - a.score || b.total - a.total || a.slot - b.slot);
+    const lookalikes = ranked.slice(0, LOOKALIKES).map(({ slot, score: s }) => ({ slot, score: s }));
+    // Slots are dense and in order (checked while reading), so light[slot] is that page.
+    demo = {
+      slot: answer.slot,
+      title: answer.title,
+      lookalikes: lookalikes.map((l) => ({ ...l, title: light[l.slot]?.title ?? "?" })),
+    };
+    writeFileSync(
+      join(out, "d1", "puzzles-demo.sql"),
+      puzzleSql({ date: DEMO, answerSlot: answer.slot, category: DEMO_CATEGORY, letterHint: letterPattern(answer.title), lookalikes }) + "\n",
+    );
+  } else {
+    log(`warning: no page titled ${demoTitle}; the demo puzzle was not written`);
+  }
 
   const pairs: { key: string; file: string }[] = [];
   function r2(key: string, body: string | Uint8Array): void {
@@ -140,11 +187,12 @@ export async function pack(input: string, out: string, log: (line: string) => vo
     curveRows: curveRowCount,
     aliasRows: aliases.size,
     aliasKeys: [...aliases.values()].reduce((n, m) => n + Object.keys(m).length, 0),
-    sqlFiles: sqlFiles + 1,
+    sqlFiles: sqlFiles + 1 + (demo ? 1 : 0),
     maxStatementBytes: maxStatement,
     suggestFiles: suggest.size,
     poolPages: titles.length,
     poolBytes: curves.byteLength,
+    demo,
     seconds: (Date.now() - started) / 1000,
   };
   writeFileSync(join(out, "summary.json"), JSON.stringify(summary, null, 2));

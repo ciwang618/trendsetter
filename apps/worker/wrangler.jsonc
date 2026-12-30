@@ -22,6 +22,11 @@
 	},
 	"env": {
 		"staging": {
+			// Cloudflare Access for /admin and /api/admin (SETUP step 7). Empty = every admin request is refused.
+			"vars": {
+				"ACCESS_TEAM_DOMAIN": "",
+				"ACCESS_AUD": ""
+			},
 			// Only the import, the monthly job and /admin use R2: state files, the lookalike pool, the
 			// autocomplete bundle. No player-facing route reads it.
 			"r2_buckets": [

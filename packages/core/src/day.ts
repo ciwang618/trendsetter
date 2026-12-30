@@ -7,6 +7,9 @@ export const EPOCH: IsoDate = "2027-01-01";
 export const DEMO = "demo";
 /** Puzzle number of the demo. */
 export const DEMO_NUMBER = 0;
+/** The demo's answer (display title) and category. Neither it nor its lookalikes is ever a daily answer. */
+export const DEMO_TITLE = "Halloween";
+export const DEMO_CATEGORY = "Holiday";
 
 const DAY_MS = 86_400_000;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;

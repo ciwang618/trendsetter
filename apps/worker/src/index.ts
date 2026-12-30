@@ -16,6 +16,7 @@ import {
   type PuzzleResponse,
   type StatsResponse,
 } from "@trendsetter/core";
+import { admin } from "./admin.ts";
 import { getPuzzle, readSlot, readTitles, resolve } from "./data.ts";
 import { fail, json, readJson, untilUtcMidnight } from "./http.ts";
 
@@ -35,6 +36,7 @@ export default {
       case "GET /api/stats":
         return stats(env.DB, url.searchParams.get("date") ?? "", now);
       default:
+        if (url.pathname.startsWith("/api/admin/")) return admin(request, env, now);
         return url.pathname.startsWith("/api/") ? fail("bad_request", 404) : new Response("Not found", { status: 404 });
     }
   },

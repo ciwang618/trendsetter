@@ -1,6 +1,7 @@
 import {
   DEMO,
   DEMO_NUMBER,
+  DEMO_TITLE,
   GUESS_LIMIT,
   dayIndex,
   isServableDate,
@@ -67,8 +68,6 @@ for (const article of ARTICLES) {
   }
 }
 
-/** The demo's fixed answer: an established subject with an easy, regular shape. */
-const DEMO_TITLE = "Halloween";
 const DEMO_ARTICLE = ARTICLES.find((a) => a.title === DEMO_TITLE);
 
 /** The demo answer and its lookalikes. None of them is ever a daily answer: a day shouldn't replay the demo. */

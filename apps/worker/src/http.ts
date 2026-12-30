@@ -7,8 +7,9 @@ export function json(body: unknown, init: ResponseInit = {}): Response {
   return Response.json(body, init);
 }
 
-export function fail(error: ApiError["error"], status = 400): Response {
-  return Response.json({ error } satisfies ApiError, { status, headers: { "Cache-Control": "no-store" } });
+export function fail(error: ApiError["error"], status = 400, reason?: string): Response {
+  const body: ApiError = reason ? { error, reason } : { error };
+  return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 }
 
 /** The parsed JSON body, or undefined if it is missing, too big or not JSON. */

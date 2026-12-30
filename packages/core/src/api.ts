@@ -60,5 +60,8 @@ export interface StatsResponse {
 }
 
 export interface ApiError {
-  error: "bad_date" | "bad_request";
+  /** forbidden: admin endpoints only. */
+  error: "bad_date" | "bad_request" | "forbidden";
+  /** Admin endpoints: why a save was refused, for the form. */
+  reason?: string;
 }
