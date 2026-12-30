@@ -8,7 +8,8 @@
 		"start": "wrangler dev",
 		"test": "vitest run",
 		"cf-typegen": "wrangler types --env staging --strict-vars=false",
-		"dev:remote": "wrangler dev --env staging --remote"
+		"dev:remote": "wrangler dev --env staging --remote",
+		"dev:admin": "wrangler dev --env admin --remote"
 	},
 	"devDependencies": {
 		"@cloudflare/vitest-plugin": "^1.4.3",

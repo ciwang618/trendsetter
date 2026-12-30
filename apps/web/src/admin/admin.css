@@ -1,0 +1,55 @@
+/* /admin: a working page, not the game. It scrolls, uses the game's tokens and the small size only. */
+.admin {
+  padding: var(--margin);
+  row-gap: calc(var(--unit) * 4);
+  align-items: start;
+}
+.admin h1, .admin h2 { font: 600 var(--size-s) / var(--leading-s) var(--font); margin-bottom: calc(var(--unit) * 2); }
+.admin h2 { margin-top: calc(var(--unit) * 4); }
+.admin .schedule { grid-column: 1 / span 4; }
+.admin .candidate { grid-column: 5 / span 8; }
+.admin .problem, .admin .problems { color: var(--error); }
+.admin .problems { padding-left: calc(var(--unit) * 3); margin: calc(var(--unit) * 2) 0; }
+.admin input, .admin select {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--quiet);
+  padding: var(--unit) 0;
+  width: 100%;
+}
+.admin input[type="checkbox"] { width: auto; accent-color: var(--accent); }
+.admin button { border-bottom: 1px solid currentColor; }
+.admin button:disabled { color: var(--quiet); cursor: default; }
+
+.admin .day {
+  display: grid;
+  grid-template-columns: 7em minmax(0, 1fr) auto;
+  column-gap: var(--gutter);
+  width: 100%;
+  text-align: left;
+  border: 0;
+  padding: calc(var(--unit) / 2) 0;
+}
+.admin .day.on { color: var(--accent); }
+
+.admin .find { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--gutter); align-items: end; }
+.admin .plot { position: relative; height: 18rem; margin: calc(var(--unit) * 2) 0; }
+.admin .plot .chart { position: absolute; inset: 0; margin: 0; }
+/* Every picked lookalike at full colour: the point here is to compare them. */
+.admin .plot .chart .miss { --mix: 100%; opacity: 1; }
+
+.admin .ranked label {
+  display: grid;
+  grid-template-columns: auto var(--unit) minmax(0, 1fr) 4em 7em;
+  column-gap: var(--unit);
+  align-items: center;
+  padding: calc(var(--unit) / 2) 0;
+}
+.admin .swatch { height: 1em; background: var(--c, transparent); }
+
+.admin .form { display: grid; row-gap: calc(var(--unit) * 2); margin-top: calc(var(--unit) * 4); max-width: 32rem; }
+.admin .form label { display: grid; row-gap: calc(var(--unit) / 2); color: var(--text-2); }
+.admin .form input, .admin .form select { color: var(--ink); }
+.admin .actions { display: flex; column-gap: var(--gutter); }

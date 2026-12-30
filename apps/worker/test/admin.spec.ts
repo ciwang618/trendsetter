@@ -94,7 +94,7 @@ beforeEach(() => {
   clearAccessKeys();
 });
 
-const configured = { ...env, ACCESS_TEAM_DOMAIN: TEAM, ACCESS_AUD: AUD };
+const configured = { ...env, ADMIN_API: "true", ACCESS_TEAM_DOMAIN: TEAM, ACCESS_AUD: AUD };
 
 async function call(method: string, path: string, body?: unknown, jwt?: string | null): Promise<Response> {
   const headers = new Headers();
@@ -106,13 +106,21 @@ async function call(method: string, path: string, body?: unknown, jwt?: string |
 }
 
 describe("the Access check", () => {
-  it("refuses every admin route when Access isn't configured, even through the router", async () => {
-    const response = await worker.fetch(
+  const viaRouter = async (e: Env) =>
+    worker.fetch(
       new Request<unknown, IncomingRequestCfProperties>("https://trendsetter.test/api/admin/puzzles?from=2027-03-01&to=2027-03-31", {
         headers: { "Cf-Access-Jwt-Assertion": await token() },
       }),
-      env,
+      e,
     );
+
+  it("doesn't exist on the players' Worker, even with Access settings and a valid token", async () => {
+    const response = await viaRouter({ ...env, ACCESS_TEAM_DOMAIN: TEAM, ACCESS_AUD: AUD, ADMIN_DEV_BYPASS: "true" });
+    expect(response.status).toBe(404);
+  });
+
+  it("refuses every admin route on the admin Worker when Access isn't configured", async () => {
+    const response = await viaRouter({ ...env, ADMIN_API: "true" });
     expect(response.status).toBe(403);
     expect(await response.json()).toEqual({ error: "forbidden" });
   });

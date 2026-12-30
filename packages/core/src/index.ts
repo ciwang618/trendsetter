@@ -7,3 +7,4 @@ export * from "./display.ts";
 export * from "./layout.ts";
 export * from "./validate.ts";
 export * from "./admin.ts";
+export * from "./pool.ts";

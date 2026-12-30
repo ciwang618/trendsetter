@@ -22,13 +22,33 @@
 	},
 	"env": {
 		"staging": {
-			// Cloudflare Access for /admin and /api/admin (SETUP step 7). Empty = every admin request is refused.
+			// The players' Worker has no ADMIN_API: it refuses every /api/admin request.
+			// Only the import, the monthly job and /admin use R2: state files, the lookalike pool, the
+			// autocomplete bundle. No player-facing route reads it.
+			"r2_buckets": [
+				{
+					"binding": "DATA",
+					"bucket_name": "trendsetter-data"
+				}
+			],
+			"d1_databases": [
+				{
+					"binding": "DB",
+					"database_name": "trendsetter-staging",
+					"database_id": "3d1c9c5c-1553-4ed8-a19d-a7e38b07b70b"
+				}
+			]
+		},
+		// The same code and files as a second Worker, trendsetter-admin, for /admin. Cloudflare Access covers
+		// its whole workers.dev URL (path rules aren't available on workers.dev), so players never meet a login.
+		// Bindings aren't inherited: keep these in step with staging's.
+		"admin": {
 			"vars": {
+				"ADMIN_API": "true",
+				// From Zero Trust (SETUP step 7). Empty = every admin request is refused.
 				"ACCESS_TEAM_DOMAIN": "",
 				"ACCESS_AUD": ""
 			},
-			// Only the import, the monthly job and /admin use R2: state files, the lookalike pool, the
-			// autocomplete bundle. No player-facing route reads it.
 			"r2_buckets": [
 				{
 					"binding": "DATA",

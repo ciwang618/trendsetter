@@ -1,5 +1,5 @@
 name: deploy
-# Builds the game, adds the autocomplete files from R2 as static assets, and deploys the staging Worker.
+# Builds the game, adds the autocomplete files from R2 as static assets, and deploys the staging Worker and the admin Worker.
 on:
   push:
     branches: [main]
@@ -40,3 +40,7 @@ jobs:
       - name: Deploy
         working-directory: apps/worker
         run: pnpm exec wrangler deploy --env staging
+      # The same build as trendsetter-admin, the only Worker that answers /api/admin; Access covers its whole URL.
+      - name: Deploy admin Worker
+        working-directory: apps/worker
+        run: pnpm exec wrangler deploy --env admin

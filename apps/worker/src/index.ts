@@ -36,7 +36,7 @@ export default {
       case "GET /api/stats":
         return stats(env.DB, url.searchParams.get("date") ?? "", now);
       default:
-        if (url.pathname.startsWith("/api/admin/")) return admin(request, env, now);
+        if (url.pathname.startsWith("/api/admin/") && env.ADMIN_API === "true") return admin(request, env, now);
         return url.pathname.startsWith("/api/") ? fail("bad_request", 404) : new Response("Not found", { status: 404 });
     }
   },
