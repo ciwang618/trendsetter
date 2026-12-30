@@ -9,9 +9,9 @@ describe("day", () => {
     expect(dayIndex("2028-02-29")).not.toBeNull(); // leap year
   });
   it("numbers puzzles from the epoch", () => {
-    expect(puzzleNumber("2027-01-01")).toBe(1);
-    expect(puzzleNumber("2027-02-01")).toBe(32);
-    expect(puzzleNumber("2026-12-31")).toBeNull();
+    expect(puzzleNumber("2026-12-30")).toBe(1);
+    expect(puzzleNumber("2027-02-01")).toBe(34);
+    expect(puzzleNumber("2026-12-29")).toBeNull();
   });
   it("accepts only ±1 day around the server's UTC date", () => {
     const now = Date.parse("2027-03-10T12:00:00Z");

@@ -1,9 +1,11 @@
 import {
+  EPOCH,
   LOOKALIKE_COUNT,
   MAX_DIFFICULTY,
   MIN_ANSWER_MONTHS,
   addDays,
   isEditableDate,
+  isFillableDate,
   letterPattern,
   normalize,
   poolDecode,
@@ -46,9 +48,14 @@ function poolCurve(pool: Pool, slot: number): Curve | null {
 
 export default function Admin() {
   const today = useMemo(() => utcToday(), []);
+  // From yesterday, so a started day that's still empty can be filled (never before EPOCH).
+  const first = useMemo(() => {
+    const y = addDays(today, -1) ?? today;
+    return y < EPOCH ? EPOCH : y;
+  }, [today]);
   const dates = useMemo(
-    () => Array.from({ length: SCHEDULE_DAYS }, (_, i) => addDays(today, i)).filter((d): d is IsoDate => d !== null),
-    [today],
+    () => Array.from({ length: SCHEDULE_DAYS }, (_, i) => addDays(first, i)).filter((d): d is IsoDate => d !== null),
+    [first],
   );
   const [schedule, setSchedule] = useState<Map<IsoDate, AdminPuzzle> | null>(null);
   const [scheduleError, setScheduleError] = useState<string | null>(null);
@@ -68,15 +75,15 @@ export default function Admin() {
   const [busy, setBusy] = useState(false);
 
   const loadSchedule = useCallback(() => {
-    const last = dates[dates.length - 1] ?? today;
-    client.puzzles(today, last).then(
+    const last = dates[dates.length - 1] ?? first;
+    client.puzzles(first, last).then(
       (list) => {
         setSchedule(new Map(list.map((p) => [p.date, p])));
         setScheduleError(null);
       },
       (e: unknown) => setScheduleError(message(e)),
     );
-  }, [dates, today]);
+  }, [dates, first]);
 
   useEffect(loadSchedule, [loadSchedule]);
   useEffect(() => {
@@ -146,7 +153,9 @@ export default function Admin() {
 
   const problems: string[] = [];
   if (!date) problems.push("Pick a date on the schedule.");
-  else if (!isEditableDate(date)) problems.push("This date is read-only: today's, tomorrow's and past puzzles can't change.");
+  else if (!isEditableDate(date) && (schedule?.has(date) || !isFillableDate(date))) {
+    problems.push("This date is read-only: its day has started and it already has a puzzle.");
+  }
   if (!candidate) problems.push("Find an answer.");
   else {
     if (candidate.months < MIN_ANSWER_MONTHS) problems.push(`The answer has ${candidate.months} months of data; it needs ${MIN_ANSWER_MONTHS}.`);
@@ -193,7 +202,8 @@ export default function Admin() {
   };
 
   const existing = date ? (schedule?.get(date) ?? null) : null;
-  const gaps = schedule ? dates.slice(0, WARN_DAYS).filter((d) => !schedule.has(d)).length : 0;
+  const upcoming = dates.filter((d) => d >= today).slice(0, WARN_DAYS);
+  const gaps = schedule ? upcoming.filter((d) => !schedule.has(d)).length : 0;
 
   return (
     <div className="admin grid">
@@ -206,9 +216,9 @@ export default function Admin() {
           </p>
         )}
         <ol>
-          {dates.map((d, i) => {
+          {dates.map((d) => {
             const p = schedule?.get(d);
-            const warn = !p && i < WARN_DAYS;
+            const warn = !p && upcoming.includes(d);
             return (
               <li key={d}>
                 <button
@@ -219,7 +229,7 @@ export default function Admin() {
                 >
                   <span>{d}</span>
                   <span className={p ? "" : "dim"}>{p ? p.answer : "empty"}</span>
-                  {!isEditableDate(d) && <span className="dim">locked</span>}
+                  {p && !p.editable && <span className="dim">locked</span>}
                 </button>
               </li>
             );

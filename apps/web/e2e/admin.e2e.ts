@@ -124,6 +124,10 @@ describe("/admin", () => {
     const { page } = await openAdmin();
     await page.getByRole("button", { name: new RegExp(`^${day(0)}`) }).click();
     await page.getByText("This date is read-only").waitFor();
+    // Tomorrow has started too, but it's empty, so it can still be filled.
+    await page.getByRole("button", { name: new RegExp(`^${day(1)}`) }).click();
+    await expect.poll(() => page.getByText("This date is read-only").count()).toBe(0);
+    await page.getByRole("button", { name: new RegExp(`^${day(0)}`) }).click();
     await page.getByPlaceholder("article title or alias").fill("topic 39");
     await page.getByRole("button", { name: "find" }).click();
     await page.getByText("The answer has 10 months of data; it needs 24.").waitFor();

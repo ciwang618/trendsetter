@@ -65,7 +65,7 @@ describe("a day's game", () => {
     expect(await input(page).count()).toBe(0);
     expect(await page.locator(".chart").innerText()).toContain("Wednesday (TV series)");
     const share = await page.locator(".verdict").innerText();
-    expect(share).toContain("trendsetter #11 · wikipedia");
+    expect(share).toContain("trendsetter #13 · wikipedia");
     expect(share).toMatch(/closest \d+/);
 
     await page.reload();
@@ -83,7 +83,7 @@ describe("a day's game", () => {
 
     await page.getByRole("button", { name: COPY.copy }).click();
     await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toMatch(
-      /^trendsetter #11 · wikipedia\n.█ 2\/6$/u,
+      /^trendsetter #13 · wikipedia\n.█ 2\/6$/u,
     );
     const history = await page.evaluate(() => localStorage.getItem("trendsetter:v1:history"));
     expect(history).toContain(DAY);

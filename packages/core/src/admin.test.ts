@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isEditableDate, monthsOfData, parseAdminPuzzleRequest } from "./admin.ts";
+import { isEditableDate, isFillableDate, monthsOfData, parseAdminPuzzleRequest } from "./admin.ts";
 
 describe("isEditableDate", () => {
   const now = Date.parse("2027-03-10T12:00:00Z");
@@ -13,6 +13,20 @@ describe("isEditableDate", () => {
     ["demo", false],
   ])("%s → %s", (date, ok) => {
     expect(isEditableDate(date, now)).toBe(ok);
+  });
+});
+
+describe("isFillableDate", () => {
+  const now = Date.parse("2027-03-10T12:00:00Z");
+  it.each([
+    ["2027-03-11", true], // started, so only an empty one can be filled
+    ["2027-03-10", true],
+    ["2026-12-30", true], // EPOCH
+    ["2026-12-29", false], // before EPOCH
+    ["2027-03-12", false], // still editable, not just fillable
+    ["demo", false],
+  ])("%s → %s", (date, ok) => {
+    expect(isFillableDate(date, now)).toBe(ok);
   });
 });
 

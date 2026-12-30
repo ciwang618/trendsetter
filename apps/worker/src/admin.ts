@@ -7,6 +7,7 @@ import {
   aliasBucket,
   dayIndex,
   isEditableDate,
+  isFillableDate,
   monthsOfData,
   normalize,
   parseAdminPuzzleRequest,
@@ -114,7 +115,9 @@ async function page(db: D1Database, params: URLSearchParams): Promise<Response> 
 }
 
 async function savePuzzle(db: D1Database, date: string, body: unknown, now: number): Promise<Response> {
-  if (!isEditableDate(date, now)) return fail("bad_date", 400, "Today's, tomorrow's and past puzzles can't be changed.");
+  // A started day can only be filled while empty: a plain INSERT, which fails if a puzzle exists.
+  const fillOnly = isFillableDate(date, now);
+  if (!fillOnly && !isEditableDate(date, now)) return fail("bad_date", 400, "That date can't have a puzzle.");
   const request = parseAdminPuzzleRequest(body);
   if (!request) return fail("bad_request", 400, "Check the form: category, letter hint and five different lookalikes.");
 
@@ -141,12 +144,15 @@ async function savePuzzle(db: D1Database, date: string, body: unknown, now: numb
   const lookalikes = request.lookalikeSlots
     .map((slot, i) => ({ slot, score: score(answer.views, lookalikePages[i]?.views ?? []) }))
     .sort((a, b) => b.score - a.score);
-  await db
+  const insert = await db
     .prepare(
-      "INSERT OR REPLACE INTO puzzles (date, answer_slot, category, difficulty, letter_hint, lookalikes) VALUES (?, ?, ?, ?, ?, ?)",
+      `INSERT ${fillOnly ? "OR IGNORE" : "OR REPLACE"} INTO puzzles (date, answer_slot, category, difficulty, letter_hint, lookalikes) VALUES (?, ?, ?, ?, ?, ?)`,
     )
     .bind(date, request.answerSlot, request.category, request.difficulty, request.letterHint, JSON.stringify(lookalikes))
     .run();
+  if (insert.meta.changes === 0) {
+    return fail("bad_date", 400, "That day has started and already has a puzzle, so it can't be changed.");
+  }
   clearPuzzleCache();
   const row: PuzzleRow = {
     date,

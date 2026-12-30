@@ -1,7 +1,7 @@
 import { chromium, type Browser, type BrowserContextOptions, type Page } from "playwright";
 import { afterAll, beforeAll, expect, inject } from "vitest";
 
-/** The day the mock serves as puzzle no. 11; its answer is "Wednesday (TV series)". */
+/** The day the mock serves as puzzle no. 13; its answer is "Wednesday (TV series)". */
 export const DAY = "2027-01-11";
 /** Guesses that resolve to articles other than the answer, in order. */
 export const MISSES = ["stranger things", "squid game", "tlou tv show", "barbie movie", "oppenheimer movie", "bridgerton"];

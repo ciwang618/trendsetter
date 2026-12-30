@@ -1,5 +1,5 @@
 import type { Curve, IsoDate } from "./api.ts";
-import { dayIndex } from "./day.ts";
+import { dayIndex, isArchiveDate } from "./day.ts";
 
 /** Answers need at least this many months of data. */
 export const MIN_ANSWER_MONTHS = 24;
@@ -19,6 +19,14 @@ const DAY_MS = 86_400_000;
 export function isEditableDate(date: string, nowMs: number = Date.now()): boolean {
   const d = dayIndex(date);
   return d !== null && d > Math.floor(nowMs / DAY_MS) + 1;
+}
+
+/**
+ * A started day (from EPOCH up to tomorrow) that has no puzzle yet can still be filled: players there
+ * only see "no puzzle", so nobody's game changes. A puzzle that exists stays as it is.
+ */
+export function isFillableDate(date: string, nowMs: number = Date.now()): boolean {
+  return !isEditableDate(date, nowMs) && isArchiveDate(date, nowMs);
 }
 
 /** Months with data in a raw curve. */

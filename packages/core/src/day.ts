@@ -1,7 +1,7 @@
 import type { IsoDate } from "./api.ts";
 
 /** Day of puzzle #1. Set before launch. */
-export const EPOCH: IsoDate = "2027-12-30";
+export const EPOCH: IsoDate = "2026-12-30";
 
 /** Sent in place of a date for the demo: one fixed puzzle, any day, never in results or stats. */
 export const DEMO = "demo";

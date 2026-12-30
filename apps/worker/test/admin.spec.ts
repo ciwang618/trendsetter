@@ -208,9 +208,9 @@ describe("puzzles", () => {
   });
 
   it.each<[string, string, unknown, string]>([
-    ["today", "2027-03-10", ok, "can't be changed"],
-    ["tomorrow", "2027-03-11", ok, "can't be changed"],
-    ["the past", "2027-03-01", ok, "can't be changed"],
+    ["today, which already has a puzzle", "2027-03-10", ok, "already has a puzzle"],
+    ["a date before EPOCH", "2026-12-01", ok, "can't have a puzzle"],
+    ["a malformed date", "2027-02-30", ok, "can't have a puzzle"],
     ["a bad body", "2027-03-25", { ...ok, lookalikeSlots: [2, 2, 3, 4, 5] }, "Check the form"],
     ["an answer already used", "2027-03-25", { ...ok, answerSlot: 0, lookalikeSlots: [2, 3, 4, 5, 6] }, "2027-03-20"],
     ["the demo's answer", "2027-03-25", { ...ok, answerSlot: 9 }, "demo"],
@@ -222,6 +222,23 @@ describe("puzzles", () => {
     const response = await call("PUT", `/api/admin/puzzles/${date}`, body);
     expect(response.status).toBe(400);
     expect(((await response.json()) as { reason: string }).reason).toContain(reason);
+  });
+
+  it("fills a started day only while it's empty, and never deletes it", async () => {
+    // Tomorrow and a past day have started but have no puzzle: they can be filled once.
+    for (const date of ["2027-03-11", "2027-02-01"]) {
+      // Slots 1 and 70 aren't the demo's or another date's answer.
+      const answerSlot = date === "2027-03-11" ? 1 : 70;
+      const lookalikeSlots = [2, 3, 4, 5, 6];
+      const first = await call("PUT", `/api/admin/puzzles/${date}`, { ...ok, answerSlot, lookalikeSlots });
+      expect(first.status).toBe(200);
+      expect(((await first.json()) as AdminPuzzle).editable).toBe(false);
+      const again = await call("PUT", `/api/admin/puzzles/${date}`, { ...ok, answerSlot, lookalikeSlots, category: "Changed" });
+      expect(again.status).toBe(400);
+      expect((await call("DELETE", `/api/admin/puzzles/${date}`)).status).toBe(400);
+      const row = await env.DB.prepare("SELECT category FROM puzzles WHERE date = ?").bind(date).first<{ category: string }>();
+      expect(row?.category).toBe("Thing");
+    }
   });
 
   it("refuses to delete today's puzzle", async () => {

@@ -104,7 +104,7 @@ describe("GET /api/puzzle", () => {
     const response = await call("GET", `/api/puzzle?date=${TODAY}`);
     expect(response.status).toBe(200);
     const body = await response.json();
-    expect(body).toEqual({ number: 69, date: TODAY, t0: T0, curve: toDisplay(PAGES[0]?.views ?? []) });
+    expect(body).toEqual({ number: 71, date: TODAY, t0: T0, curve: toDisplay(PAGES[0]?.views ?? []) });
     expect(JSON.stringify(body)).not.toContain("Squid");
     expect(response.headers.get("Cache-Control")).toBe("public, max-age=43200");
   });

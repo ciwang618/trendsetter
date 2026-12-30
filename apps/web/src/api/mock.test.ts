@@ -34,7 +34,7 @@ describe("mock puzzle", () => {
   it("serves the day's curve on the 0–1000 scale with gaps, and nothing else", async () => {
     const p = await api.puzzle(DATE);
     expect(Object.keys(p).sort()).toEqual(["curve", "date", "number", "t0"]);
-    expect(p.number).toBe(42);
+    expect(p.number).toBe(44);
     expect(p.t0).toBe(2016 * 12);
     const raw = article(ANSWER).views;
     expect(p.curve).toHaveLength(raw.length);
@@ -45,8 +45,8 @@ describe("mock puzzle", () => {
   it("rejects dates outside ±1 day of its clock and before the epoch", async () => {
     expect(await failure(api.puzzle("2027-02-13"))).toBe("bad_date");
     expect(await failure(api.puzzle("2027-02-31"))).toBe("bad_date");
-    const early = createMockApi({ now: () => Date.parse("2026-12-31T12:00:00Z") });
-    expect(await failure(early.puzzle("2026-12-31"))).toBe("bad_date");
+    const early = createMockApi({ now: () => Date.parse("2026-12-29T12:00:00Z") });
+    expect(await failure(early.puzzle("2026-12-29"))).toBe("bad_date");
   });
 
   it("picks a different answer on consecutive days", () => {
