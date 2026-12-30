@@ -89,6 +89,62 @@ export function suggestFile(prefix: string): string {
   return `suggest/${hex.join("-")}.json`;
 }
 
+/** Complete autocomplete lists: titles split by normalized prefix into files of at most this many. */
+export const SUGGEST_LEAF_MAX = 1000;
+/** The sorted list of prefixes that have a complete file. */
+export const SUGGEST_INDEX = "suggest/all/index.json";
+
+/** The complete list for a prefix: `suggest/all/<hex code points>.json` (`suggest/all/.json` for the empty prefix). */
+export function suggestLeafFile(prefix: string): string {
+  return suggestFile(prefix).replace("suggest/", "suggest/all/");
+}
+
+/**
+ * Splits normalized keys into prefixes whose complete lists hold at most `max` keys each: a prefix with more
+ * is split by its next code point. Keys equal to a split prefix get a file of their own under that prefix.
+ * Returns prefix → the indexes of its keys. Every key lands in exactly one prefix.
+ */
+export function suggestLeaves(keys: readonly string[], max: number = SUGGEST_LEAF_MAX): Map<string, number[]> {
+  const points = keys.map((k) => Array.from(k));
+  const leaves = new Map<string, number[]>();
+  const split = (members: number[], depth: number, prefix: string) => {
+    if (members.length <= max) {
+      leaves.set(prefix, members);
+      return;
+    }
+    const groups = new Map<string, number[]>();
+    const ends: number[] = [];
+    for (const i of members) {
+      const ch = points[i]?.[depth];
+      if (ch === undefined) {
+        ends.push(i);
+        continue;
+      }
+      let g = groups.get(ch);
+      if (!g) groups.set(ch, (g = []));
+      g.push(i);
+    }
+    if (ends.length > 0) leaves.set(prefix, ends);
+    for (const [ch, g] of groups) split(g, depth + 1, prefix + ch);
+  };
+  split(
+    keys.map((_, i) => i),
+    0,
+    "",
+  );
+  return leaves;
+}
+
+/** The longest prefix of `key` that has a complete list, or null (then the popular two-character file applies). */
+export function suggestLeaf(key: string, leaves: ReadonlySet<string>): string | null {
+  const points = Array.from(key);
+  for (let n = points.length; n >= 0; n--) {
+    const p = points.slice(0, n).join("");
+    if (leaves.has(p)) return p;
+  }
+  return null;
+}
+
 /** Lookalike pool: each month as round(log1p(views) * POOL_SCALE) in a little-endian Uint16; POOL_MISSING = no data. */
 export const POOL_SCALE = 3200;
 export const POOL_MISSING = 0xffff;

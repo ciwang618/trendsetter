@@ -3,6 +3,9 @@ import fixtures from "../../../fixtures/layout.json";
 import { score } from "./score.ts";
 import {
   ALIAS_BUCKETS,
+  suggestLeaf,
+  suggestLeafFile,
+  suggestLeaves,
   CURVES_PER_ROW,
   MISSING,
   POOL_MISSING,
@@ -101,3 +104,29 @@ describe("lookalike pool encoding", () => {
   });
 });
 
+describe("complete suggestion lists", () => {
+  it("names files like the popular ones, under suggest/all/", () => {
+    expect(suggestLeafFile("sq")).toBe("suggest/all/73-71.json");
+    expect(suggestLeafFile("")).toBe("suggest/all/.json");
+  });
+
+  it("splits crowded prefixes until each list is small enough, keeping every key once", () => {
+    const keys = ["jane remover", "jane eyre", "jane", "janet jackson", "japan", "java", "zebra", "jam"];
+    const leaves = suggestLeaves(keys, 2);
+    const all = [...leaves.values()].flat().sort((a, b) => a - b);
+    expect(all).toEqual(keys.map((_, i) => i));
+    for (const members of leaves.values()) expect(members.length).toBeLessThanOrEqual(2);
+    // "jane" itself is a key and a split prefix: it gets its own list.
+    expect(leaves.get("jane")?.map((i) => keys[i])).toEqual(["jane"]);
+    expect(leaves.get("z")?.map((i) => keys[i])).toEqual(["zebra"]);
+  });
+
+  it("finds the longest prefix with a list, or none", () => {
+    const leaves = new Set(["jane ", "jane", "jap", "z"]);
+    expect(suggestLeaf("jane rem", leaves)).toBe("jane ");
+    expect(suggestLeaf("jane", leaves)).toBe("jane");
+    expect(suggestLeaf("zebra", leaves)).toBe("z");
+    expect(suggestLeaf("ja", leaves)).toBeNull();
+    expect(suggestLeaf("anything", new Set([""]))).toBe("");
+  });
+});

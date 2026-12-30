@@ -1,7 +1,7 @@
 import { letterPattern, normalize } from "@trendsetter/core";
 import { describe, expect, it } from "vitest";
 import { COPY } from "../src/copy";
-import { DAY, MISSES, guess, input, open, used, sharedBrowser } from "./browser";
+import { DAY, MISSES, confirmNote, guess, input, open, used, sharedBrowser } from "./browser";
 
 const browser = sharedBrowser();
 
@@ -43,6 +43,41 @@ describe("guess input", () => {
 
     await input(page).fill("");
     expect(await page.locator(".note").innerText()).toBe("");
+  });
+});
+
+describe("autocorrected guesses", () => {
+  it("ask before they count: typed → title, then a second Enter", async () => {
+    const page = await open(browser(), `/?date=${DAY}`);
+    await input(page).fill("tlou tv show");
+    await input(page).press("Enter");
+    await expect.poll(() => confirmNote(page).innerText()).toBe(
+      `tlou tv show → The Last of Us (TV series). ${COPY.confirmGuess}`,
+    );
+    expect(await used(page).count()).toBe(0);
+    await input(page).press("Enter");
+    await expect.poll(() => used(page).count()).toBe(1);
+    expect(await page.locator(".slots li").first().innerText()).toContain("The Last of Us (TV series)");
+  });
+
+  it("drop the question when the text changes, and skip it for exact titles", async () => {
+    const page = await open(browser(), `/?date=${DAY}`);
+    await input(page).fill("barbie movie");
+    await input(page).press("Enter");
+    await confirmNote(page).waitFor();
+    await input(page).press("Backspace");
+    expect(await confirmNote(page).count()).toBe(0);
+    expect(await used(page).count()).toBe(0);
+
+    await input(page).fill("squid_game");
+    await input(page).press("Enter");
+    await expect.poll(() => used(page).count()).toBe(1);
+  });
+
+  it("suggests from the complete lists once the text is long enough", async () => {
+    const page = await open(browser(), `/?date=${DAY}`);
+    await input(page).pressSequentially("the last of");
+    await expect.poll(() => page.getByRole("option").allInnerTexts()).toContain("The Last of Us (TV series)");
   });
 });
 

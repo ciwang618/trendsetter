@@ -46,10 +46,18 @@ export function used(page: Page) {
   return page.locator(".slots li:not(.open)");
 }
 
-/** Types a guess, submits with Enter and waits for it to land in a slot. */
+/** The line under the input asking to confirm an autocorrected guess. */
+export function confirmNote(page: Page) {
+  return page.locator(".note.ask");
+}
+
+/** Types a guess, submits with Enter (twice if it's autocorrected) and waits for it to land in a slot. */
 export async function guess(page: Page, text: string): Promise<void> {
   const before = await used(page).count();
   await input(page).fill(text);
   await input(page).press("Enter");
+  // Either it lands, or it asks to confirm what the text resolved to.
+  await expect.poll(async () => (await used(page).count()) > before || (await confirmNote(page).count()) > 0).toBe(true);
+  if ((await used(page).count()) === before) await input(page).press("Enter");
   await expect.poll(() => used(page).count()).toBe(before + 1);
 }

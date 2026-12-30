@@ -56,4 +56,7 @@ export const api: Api = {
   stats: (date) => impl.then((m) => m.stats(date)),
   archive: (month) => impl.then((m) => m.archive(month)),
   suggest: (prefix) => impl.then((m) => m.suggest(prefix)),
+  suggestIndex: () => impl.then((m) => m.suggestIndex()),
+  suggestList: (prefix) => impl.then((m) => m.suggestList(prefix)),
+  resolve: (input) => impl.then((m) => m.resolve(input)),
 };

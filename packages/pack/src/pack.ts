@@ -14,7 +14,7 @@ import { DEMO, DEMO_CATEGORY, DEMO_TITLE, T0, curveRow, letterPattern, score } f
 import { asyncBufferFromFile, parquetMetadataAsync, parquetReadObjects } from "hyparquet";
 import { compressors } from "hyparquet-compressors";
 import { PoolBuilder } from "./pool.ts";
-import { aliasRows, curveRows, suggestFiles, total, type Page } from "./rows.ts";
+import { aliasRows, curveRows, suggestFiles, suggestLeafFiles, total, type Page } from "./rows.ts";
 import { aliasSql, curveSql, puzzleSql } from "./sql.ts";
 
 /** Curve rows per SQL file, so a failed file can be retried alone (about 34 MB each at M = 131). */
@@ -29,6 +29,9 @@ export interface PackSummary {
   sqlFiles: number;
   maxStatementBytes: number;
   suggestFiles: number;
+  /** Complete lists (suggest/all/), not counting the index. */
+  completeLists: number;
+  largestListBytes: number;
   poolPages: number;
   poolBytes: number;
   /** The demo's answer slot and lookalikes, or null if its title isn't among the pages. */
@@ -174,8 +177,15 @@ export async function pack(input: string, out: string, options: PackOptions = {}
     pairs.push({ key, file: path });
   }
   const suggest = suggestFiles(light);
-  mkdirSync(join(out, "assets", "suggest"), { recursive: true });
+  const complete = suggestLeafFiles(light);
+  mkdirSync(join(out, "assets", "suggest", "all"), { recursive: true });
+  let largestList = 0;
   for (const [name, titles] of suggest) writeFileSync(join(out, "assets", name), JSON.stringify(titles));
+  for (const [name, titles] of complete) {
+    const body = JSON.stringify(titles);
+    largestList = Math.max(largestList, body.length);
+    writeFileSync(join(out, "assets", name), body);
+  }
   const { curves, titles } = pool.build();
   r2("pool/curves.bin", curves);
   r2("pool/titles.json", JSON.stringify(titles));
@@ -190,6 +200,8 @@ export async function pack(input: string, out: string, options: PackOptions = {}
     sqlFiles: sqlFiles + 1 + (demo ? 1 : 0),
     maxStatementBytes: maxStatement,
     suggestFiles: suggest.size,
+    completeLists: complete.size - 1,
+    largestListBytes: largestList,
     poolPages: titles.length,
     poolBytes: curves.byteLength,
     demo,

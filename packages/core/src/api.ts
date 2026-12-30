@@ -59,6 +59,9 @@ export interface StatsResponse {
   topMisses: { title: string; count: number }[];
 }
 
+/** GET /api/resolve?q=: what a typed guess counts as, without using a guess or revealing anything. */
+export type ResolveResponse = { status: "ok"; title: string } | { status: "not_found" };
+
 /** GET /api/archive?month=YYYY-MM: the month's days that have a puzzle, oldest first. */
 export interface ArchiveResponse {
   month: string;

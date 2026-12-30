@@ -1,11 +1,15 @@
 import {
   CURVES_PER_ROW,
   aliasBucket,
+  compareCodePoints,
   compareSuggestions,
   curveRow,
   emptyRow,
   normalize,
+  SUGGEST_INDEX,
   suggestFile,
+  suggestLeafFile,
+  suggestLeaves,
   suggestPrefix,
   writeCurve,
   type SlotMeta,
@@ -82,6 +86,30 @@ export function aliasRows(pages: readonly Page[]): Map<number, Record<string, nu
 }
 
 /** Autocomplete files: per two-character prefix, the most viewed titles, listed alphabetically. */
+/**
+ * Complete autocomplete lists: every kept title, once, split by normalized prefix into files of at most
+ * SUGGEST_LEAF_MAX (code-point order), plus the index of prefixes that have a file.
+ */
+export function suggestLeafFiles(pages: readonly Page[]): Map<string, string[]> {
+  const seen = new Set<string>();
+  const entries: { title: string; key: string }[] = [];
+  for (const p of pages) {
+    const key = normalize(p.title);
+    if (!key || seen.has(p.title)) continue;
+    seen.add(p.title);
+    entries.push({ title: p.title, key });
+  }
+  entries.sort(compareSuggestions);
+  const files = new Map<string, string[]>();
+  const leaves = suggestLeaves(entries.map((e) => e.key));
+  for (const [prefix, members] of leaves) {
+    // Members keep the sorted order, since the split walks the keys in order.
+    files.set(suggestLeafFile(prefix), members.map((i) => entries[i]?.title ?? ""));
+  }
+  files.set(SUGGEST_INDEX, [...leaves.keys()].sort(compareCodePoints));
+  return files;
+}
+
 export function suggestFiles(pages: readonly Page[]): Map<string, string[]> {
   const byPrefix = new Map<string, { title: string; key: string; total: number }[]>();
   for (const p of pages) {

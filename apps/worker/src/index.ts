@@ -3,6 +3,7 @@ import {
   DEMO_NUMBER,
   GUESS_LIMIT,
   T0,
+  MAX_INPUT,
   aliasBucket,
   archiveRange,
   dayIndex,
@@ -15,6 +16,7 @@ import {
   score,
   toDisplay,
   type ArchiveResponse,
+  type ResolveResponse,
   type GuessResponse,
   type PuzzleResponse,
   type StatsResponse,
@@ -46,6 +48,8 @@ export async function playerApi(request: Request, db: D1Database, now: number): 
       return guess(db, await readJson(request), now);
     case "POST /api/result":
       return result(db, await readJson(request), now);
+    case "GET /api/resolve":
+      return resolveName(db, url.searchParams.get("q") ?? "", now);
     case "GET /api/archive":
       return archive(db, url.searchParams.get("month") ?? "", now);
     case "GET /api/stats":
@@ -67,6 +71,17 @@ async function puzzle(db: D1Database, date: string, now: number): Promise<Respon
   if (!p || number === null) return fail("bad_date");
   const body: PuzzleResponse = { number, date, t0: T0, curve: toDisplay(p.answerViews) };
   // Curves change only with the monthly import, so caching to the next UTC midnight is safe for every date.
+  return json(body, { headers: { "Cache-Control": `public, max-age=${untilUtcMidnight(now)}` } });
+}
+
+/** The title a guess would count as: one alias-row read and one title read, both by primary key. */
+async function resolveName(db: D1Database, q: string, now: number): Promise<Response> {
+  if (q.length > MAX_INPUT) return fail("bad_request");
+  const key = normalize(q);
+  const slot = key ? await resolve(db, aliasBucket(key), key) : null;
+  const title = slot === null ? undefined : (await readTitles(db, [slot])).get(slot);
+  const body: ResolveResponse = title === undefined ? { status: "not_found" } : { status: "ok", title };
+  // Names change only with the monthly import.
   return json(body, { headers: { "Cache-Control": `public, max-age=${untilUtcMidnight(now)}` } });
 }
 

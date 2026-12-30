@@ -1,11 +1,14 @@
 import {
+  SUGGEST_INDEX,
   normalize,
   suggestFile,
+  suggestLeafFile,
   suggestPrefix,
   type ApiError,
   type ArchiveResponse,
   type GuessResponse,
   type PuzzleResponse,
+  type ResolveResponse,
   type StatsResponse,
 } from "@trendsetter/core";
 import { ApiFailure, type Api, type FailureCode } from "./api";
@@ -23,6 +26,22 @@ export function createHttpApi(fetcher: Fetch = (input, init) => fetch(input, ini
     }
     if (response.ok) return response;
     throw new ApiFailure(await failureCode(response));
+  }
+
+  /** A static list of strings. No file means none: static hosting may answer that with the app's HTML page
+   *  instead of a 404, so anything that isn't JSON counts as no file too. */
+  async function strings(path: string): Promise<string[]> {
+    let response: Response;
+    try {
+      response = await fetcher(path);
+    } catch {
+      throw new ApiFailure("network");
+    }
+    if (response.status === 404) return [];
+    if (!response.ok) throw new ApiFailure("network");
+    if (!response.headers.get("Content-Type")?.includes("json")) return [];
+    const list: unknown = await response.json();
+    return Array.isArray(list) ? list.filter((t): t is string => typeof t === "string") : [];
   }
 
   const post = (path: string, body: unknown) =>
@@ -46,20 +65,12 @@ export function createHttpApi(fetcher: Fetch = (input, init) => fetch(input, ini
     },
     async suggest(prefix) {
       const key = normalize(prefix);
-      if (suggestPrefix(key) !== key) return [];
-      let response: Response;
-      try {
-        response = await fetcher(`/${suggestFile(key)}`);
-      } catch {
-        throw new ApiFailure("network");
-      }
-      // No file: no kept title starts with these two characters. Static hosting may answer that with
-      // the app's HTML page instead of a 404, so anything that isn't JSON counts as no file too.
-      if (response.status === 404) return [];
-      if (!response.ok) throw new ApiFailure("network");
-      if (!response.headers.get("Content-Type")?.includes("json")) return [];
-      const titles: unknown = await response.json();
-      return Array.isArray(titles) ? titles.filter((t): t is string => typeof t === "string") : [];
+      return suggestPrefix(key) === key ? strings(`/${suggestFile(key)}`) : [];
+    },
+    suggestIndex: () => strings(`/${SUGGEST_INDEX}`),
+    suggestList: (prefix) => strings(`/${suggestLeafFile(prefix)}`),
+    async resolve(input) {
+      return (await (await call(`/api/resolve?q=${encodeURIComponent(input)}`)).json()) as ResolveResponse;
     },
   };
 }

@@ -2,7 +2,19 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { CURVES_PER_ROW, aliasBucket, curveRow, decodeCurve, normalize, poolDecode, score } from "@trendsetter/core";
+import {
+  CURVES_PER_ROW,
+  SUGGEST_INDEX,
+  SUGGEST_LEAF_MAX,
+  aliasBucket,
+  curveRow,
+  decodeCurve,
+  normalize,
+  poolDecode,
+  score,
+  suggestLeaf,
+  suggestLeafFile,
+} from "@trendsetter/core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { pack, type PackSummary } from "./pack.ts";
 
@@ -95,6 +107,31 @@ describe("pack on a parquet file", () => {
     expect(pa).toHaveLength(200);
     const pairs = JSON.parse(readFileSync(join(out, "r2.json"), "utf8")) as { key: string; file: string }[];
     expect(pairs.map((p) => p.key).sort((a, b) => a.localeCompare(b))).toEqual(["pool/curves.bin", "pool/titles.json"]);
+  });
+
+  it("writes complete autocomplete lists that reach every title, beyond the popular 200", () => {
+    const read = (name: string) => JSON.parse(readFileSync(join(out, "assets", name), "utf8")) as string[];
+    const index = read(SUGGEST_INDEX);
+    const leaves = new Set(index);
+    expect(summary.completeLists).toBe(index.length);
+    // "page " holds about 3,000 titles, so it is split into smaller lists.
+    expect(index.some((p) => p.startsWith("page ") && p.length > "page ".length)).toBe(true);
+    const lists = new Map(index.map((p) => [p, read(suggestLeafFile(p))]));
+    let count = 0;
+    for (const titles of lists.values()) {
+      expect(titles.length).toBeLessThanOrEqual(SUGGEST_LEAF_MAX);
+      count += titles.length;
+    }
+    const titles = db.prepare("SELECT meta FROM curve_buckets").all() as { meta: string }[];
+    const all = new Set(titles.flatMap((r) => (JSON.parse(r.meta) as ({ title: string } | null)[]).flatMap((m) => (m ? [m.title] : []))));
+    expect(count).toBe(all.size); // each title once
+    for (const title of all) {
+      const leaf = suggestLeaf(normalize(title), leaves);
+      expect(leaf === null ? [] : lists.get(leaf)).toContain(title);
+    }
+    // A title outside its popular two-letter file is still in its complete list.
+    expect(read("suggest/70-61.json")).not.toContain("Page 2999");
+    expect(lists.get(suggestLeaf("page 2999", leaves) ?? "")).toContain("Page 2999");
   });
 
   it("writes the lookalike pool for R2", () => {

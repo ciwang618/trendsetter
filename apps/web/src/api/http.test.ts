@@ -25,6 +25,20 @@ describe("http api", () => {
     expect(fetcher).toHaveBeenCalledWith("/api/puzzle?date=2027-01-01", undefined);
   });
 
+  it("reads the complete lists' index and a list as static files", async () => {
+    const json = (v: unknown) => Response.json(v);
+    const { api, fetcher } = stub(json(["jane ", "jap"]), json(["Jane Eyre", "Jane Remover"]));
+    expect(await api.suggestIndex()).toEqual(["jane ", "jap"]);
+    expect(await api.suggestList("jane ")).toEqual(["Jane Eyre", "Jane Remover"]);
+    expect(fetcher.mock.calls.map((c) => c[0])).toEqual(["/suggest/all/index.json", "/suggest/all/6a-61-6e-65-20.json"]);
+  });
+
+  it("resolves a guess without using one", async () => {
+    const { api, fetcher } = stub(Response.json({ status: "ok", title: "Jane Remover" }));
+    expect(await api.resolve("jane rem & co")).toEqual({ status: "ok", title: "Jane Remover" });
+    expect(fetcher).toHaveBeenCalledWith("/api/resolve?q=jane%20rem%20%26%20co", undefined);
+  });
+
   it("gets a month of the archive", async () => {
     const body = { month: "2027-01", days: [{ date: "2027-01-01", number: 3 }] };
     const { api, fetcher } = stub(Response.json(body));

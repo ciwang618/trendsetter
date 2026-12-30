@@ -1,14 +1,17 @@
-import { suggestPrefix } from "@trendsetter/core";
+import { normalize, suggestLeaf, suggestPrefix, type ResolveResponse } from "@trendsetter/core";
 import { useContext, useEffect, useId, useMemo, useState, type KeyboardEvent } from "react";
 import { ComboBox, ComboBoxStateContext, Input, Label, ListBox, ListBoxItem, Popover } from "react-aria-components";
 import { COPY } from "../copy";
 import type { Notice } from "../game/reducer";
-import { loadShard } from "../shards";
+import { loadIndex, loadList, loadShard } from "../shards";
 import { filterShard, type Suggestion } from "../suggest";
 
 interface Props {
   onSubmit: (input: string) => void;
   onEdit: () => void;
+  /** What the text counts as, asked before a guess that isn't an exact title. */
+  resolve: (input: string) => Promise<ResolveResponse>;
+  onReject: (notice: Notice) => void;
   notice: Notice | null;
   pending: boolean;
   guessed: ReadonlySet<string>;
@@ -21,32 +24,83 @@ const NOTICE: Record<Notice, string> = {
   network: COPY.network,
 };
 
+interface Source {
+  /** "s" popular two-character file, "a" complete list. */
+  kind: "s" | "a";
+  /** Normalized prefix the file covers. */
+  prefix: string;
+}
+
 /**
- * Free text with suggestions from the static shard for the first two normalized characters.
- * Remounted (by key) after each scored guess, which clears it.
+ * Free text with suggestions: the popular file for the first two characters, then the complete list once the
+ * typed text reaches a prefix that has one. A guess that isn't an exact title is resolved first and shown as
+ * `typed → Title`; a second Enter confirms it. Remounted (by key) after each scored guess, which clears it.
  */
-export function GuessInput({ onSubmit, onEdit, notice, pending, guessed, autoFocus }: Props) {
+export function GuessInput({ onSubmit, onEdit, resolve, onReject, notice, pending, guessed, autoFocus }: Props) {
   const [value, setValue] = useState("");
-  const [shard, setShard] = useState<{ prefix: string; entries: Suggestion[] } | null>(null);
-  const prefix = suggestPrefix(value);
+  const [file, setFile] = useState<{ source: Source; entries: Suggestion[] } | null>(null);
+  const [leaves, setLeaves] = useState<ReadonlySet<string> | null>(null);
+  const [confirm, setConfirm] = useState<{ value: string; title: string } | null>(null);
+  const [checking, setChecking] = useState(false);
+  const key = useMemo(() => normalize(value), [value]);
+  const prefix = suggestPrefix(key);
   const noteId = useId();
 
+  const leaf = prefix && leaves ? suggestLeaf(key, leaves) : null;
+  const source: Source | null = leaf !== null ? { kind: "a", prefix: leaf } : prefix ? { kind: "s", prefix } : null;
+  const sourceId = source ? `${source.kind}:${source.prefix}` : null;
+
+  // The index is fetched with the first file, once.
   useEffect(() => {
-    if (!prefix) return;
+    if (!prefix || leaves) return;
     let live = true;
-    void loadShard(prefix).then((entries) => live && setShard({ prefix, entries }));
+    void loadIndex().then((set) => live && setLeaves(set));
     return () => {
       live = false;
     };
-  }, [prefix]);
+  }, [prefix, leaves]);
 
+  useEffect(() => {
+    if (!source) return;
+    let live = true;
+    const load = source.kind === "a" ? loadList : loadShard;
+    void load(source.prefix).then((entries) => live && setFile({ source, entries }));
+    return () => {
+      live = false;
+    };
+  }, [sourceId]); // oxlint-disable-line react-hooks/exhaustive-deps
+
+  // Until the right file arrives, the last one still filters correctly if it covers what's typed.
   const items = useMemo(
-    () => (prefix && shard?.prefix === prefix ? filterShard(shard.entries, value, guessed) : []),
-    [prefix, shard, value, guessed],
+    () => (prefix && file && key.startsWith(file.source.prefix) ? filterShard(file.entries, value, guessed) : []),
+    [prefix, file, key, value, guessed],
   );
 
   const submit = () => {
-    if (!pending && value.trim()) onSubmit(value.trim());
+    const v = value.trim();
+    if (pending || checking || !v) return;
+    if (confirm?.value === v) {
+      onSubmit(v);
+      return;
+    }
+    // An exact title (typed, or picked from the list) needs no question.
+    const k = normalize(v);
+    if (file?.entries.some((e) => e.key === k)) {
+      onSubmit(v);
+      return;
+    }
+    setChecking(true);
+    resolve(v)
+      .then(
+        (r) => {
+          if (r.status === "not_found") onReject("not_found");
+          else if (normalize(r.title) === k) onSubmit(v);
+          else if (guessed.has(r.title)) onReject("already_guessed");
+          else setConfirm({ value: v, title: r.title });
+        },
+        () => onReject("network"),
+      )
+      .finally(() => setChecking(false));
   };
 
   // React Aria keeps Enter from submitting while the list is open. With no option active,
@@ -77,12 +131,13 @@ export function GuessInput({ onSubmit, onEdit, notice, pending, guessed, autoFoc
         inputValue={value}
         onInputChange={(v) => {
           setValue(v);
+          if (confirm && v.trim() !== confirm.value) setConfirm(null);
           if (notice) onEdit();
         }}
         allowsCustomValue
         menuTrigger="input"
       >
-        <OpenOnLoad shard={shard} hasItems={items.length > 0} />
+        <OpenOnLoad shard={file} hasItems={items.length > 0} />
         <Label className="sr">your guess</Label>
         <Input placeholder="type a guess" autoComplete="off" spellCheck={false} autoFocus={autoFocus} />
         <Popover className="suggest" placement="top start" offset={8} isNonModal>
@@ -95,11 +150,19 @@ export function GuessInput({ onSubmit, onEdit, notice, pending, guessed, autoFoc
           </ListBox>
         </Popover>
       </ComboBox>
-      <button className="go" type="submit" aria-disabled={pending}>
+      <button className="go" type="submit" aria-disabled={pending || checking}>
         guess
       </button>
-      <p className="note" id={noteId} role="status">
-        {notice ? NOTICE[notice] : ""}
+      <p className={confirm ? "note ask" : "note"} id={noteId} role="status">
+        {confirm ? (
+          <>
+            <span className="dim">{confirm.value} →</span> {confirm.title}. {COPY.confirmGuess}
+          </>
+        ) : notice ? (
+          NOTICE[notice]
+        ) : (
+          ""
+        )}
       </p>
     </form>
   );

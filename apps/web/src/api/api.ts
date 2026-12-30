@@ -4,6 +4,7 @@ import type {
   GuessResponse,
   IsoDate,
   PuzzleResponse,
+  ResolveResponse,
   ResultRequest,
   StatsResponse,
 } from "@trendsetter/core";
@@ -30,4 +31,10 @@ export interface Api {
   archive(month: string): Promise<ArchiveResponse>;
   /** Autocomplete shard for the first two normalized characters: up to 200 titles, alphabetical. */
   suggest(prefix: string): Promise<string[]>;
+  /** The normalized prefixes that have a complete list (see suggestLeaves in core). */
+  suggestIndex(): Promise<string[]>;
+  /** Every title under a prefix from the index, alphabetical. */
+  suggestList(prefix: string): Promise<string[]>;
+  /** What a typed guess counts as, without using a guess. */
+  resolve(input: string): Promise<ResolveResponse>;
 }

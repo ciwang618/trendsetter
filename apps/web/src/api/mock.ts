@@ -3,13 +3,16 @@ import {
   DEMO_NUMBER,
   DEMO_TITLE,
   GUESS_LIMIT,
+  MAX_INPUT,
   addDays,
   archiveRange,
   dayIndex,
   isArchiveDate,
   isServableDate,
   letterPattern,
+  compareCodePoints,
   compareSuggestions,
+  suggestLeaves,
   normalize,
   parseGuessRequest,
   parseResultRequest,
@@ -24,6 +27,7 @@ import {
   type IsoDate,
   type Lookalike,
   type PuzzleResponse,
+  type ResolveResponse,
   type ResultRequest,
   type StatsResponse,
 } from "@trendsetter/core";
@@ -95,6 +99,16 @@ const ELIGIBLE = ARTICLES.filter(
 );
 
 const BY_VIEWS = [...ARTICLES].sort((a, b) => b.total - a.total);
+
+/** Complete lists, split as the pack step splits them, but small (20) so the mock has several. */
+const MOCK_LEAF_MAX = 20;
+const ALPHABETICAL = [...ARTICLES].sort(compareSuggestions);
+const LEAVES = new Map(
+  [...suggestLeaves(ALPHABETICAL.map((a) => a.key), MOCK_LEAF_MAX)].map(([prefix, members]) => [
+    prefix,
+    members.map((i) => ALPHABETICAL[i]?.title ?? ""),
+  ]),
+);
 
 /** Display curves are computed once per article, as the Worker would at read time from a cached bucket. */
 const DISPLAY: Curve[] = ARTICLES.map((a) => toDisplay(a.views));
@@ -213,6 +227,21 @@ export function createMockApi({ now = Date.now, latencyMs = 0 }: MockOptions = {
       const answer = dailyAnswer(date);
       if (!answer) return fail("bad_date");
       return reply(statsFor(date, answer, results.get(date)));
+    },
+
+    suggestIndex() {
+      return reply([...LEAVES.keys()].sort(compareCodePoints));
+    },
+
+    suggestList(prefix) {
+      return reply(LEAVES.get(prefix) ?? []);
+    },
+
+    resolve(input) {
+      if (input.length > MAX_INPUT) return fail("bad_request");
+      const slot = ALIASES.get(normalize(input));
+      const article = slot === undefined ? undefined : ARTICLES[slot];
+      return reply<ResolveResponse>(article ? { status: "ok", title: article.title } : { status: "not_found" });
     },
 
     suggest(prefix) {

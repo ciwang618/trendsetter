@@ -98,6 +98,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .go { font-weight: 600; background: var(--ink); color: var(--bg); padding: calc(var(--unit) * 1.5) calc(var(--unit) * 3); }
 .go[aria-disabled="true"] { opacity: 0.5; cursor: progress; }
 .note { grid-column: 1 / -1; margin-top: var(--unit); min-height: calc(var(--size-s) * var(--leading-s)); color: var(--error); }
+/* An autocorrected guess waiting for a second Enter: a question, not an error. */
+.note.ask { color: var(--ink); }
 
 /* Suggestions open upward over the chart. */
 .suggest { width: var(--trigger-width); background: var(--bg); box-shadow: 0 0 0 1px var(--quiet); }

@@ -108,6 +108,18 @@ describe("playerApi (shared with the Pages project)", () => {
   });
 });
 
+describe("GET /api/resolve", () => {
+  it("says what a guess counts as, by title or alias, without scoring it", async () => {
+    const r = await call("GET", "/api/resolve?q=squid_game_tv");
+    expect(r.status).toBe(200);
+    expect(await r.json()).toEqual({ status: "ok", title: "Squid Game" });
+    expect(await (await call("GET", "/api/resolve?q=WEDNESDAY%20TV")).json()).toEqual({ status: "ok", title: "Wednesday (TV series)" });
+    expect(await (await call("GET", "/api/resolve?q=nothing")).json()).toEqual({ status: "not_found" });
+    expect(await (await call("GET", "/api/resolve?q=")).json()).toEqual({ status: "not_found" });
+    expect((await call("GET", `/api/resolve?q=${"x".repeat(201)}`)).status).toBe(400);
+  });
+});
+
 describe("GET /api/archive", () => {
   it("lists a month's puzzle dates up to tomorrow, without answers", async () => {
     const response = await call("GET", "/api/archive?month=2027-01");

@@ -7,9 +7,9 @@ import { COPY } from "./copy";
 import { yearSpan } from "./chart/geometry";
 import { categoryText } from "./format";
 import { Header } from "./Header";
-import { guessedBefore, initialState, outcome, reducer, type Action, type State } from "./game/reducer";
-import { clearProgress, loadProgress, saveProgress } from "./game/storage";
 import { EndOfGame } from "./play/EndOfGame";
+import { guessedBefore, initialState, outcome, reducer, type Action, type Notice, type State } from "./game/reducer";
+import { clearProgress, loadProgress, saveProgress } from "./game/storage";
 import { GuessInput } from "./play/GuessInput";
 import { Slots } from "./play/Slots";
 import { browserStore } from "./storage-browser";
@@ -102,6 +102,8 @@ export function App() {
 
 type Ready = Extract<State, { phase: "ready" }>;
 
+const resolveGuess = (input: string) => api.resolve(input);
+
 function Board({ state, dispatch, fromArchive }: { state: Ready; dispatch: Dispatch<Action>; fromArchive: boolean }) {
   const { game, pending, notice, fresh } = state;
   const { puzzle, guesses, category } = game;
@@ -138,6 +140,7 @@ function Board({ state, dispatch, fromArchive }: { state: Ready; dispatch: Dispa
     [game, puzzle.date, dispatch],
   );
   const clearNotice = useCallback(() => dispatch({ type: "noticeCleared" }), [dispatch]);
+  const reject = useCallback((notice: Notice) => dispatch({ type: "rejected", notice }), [dispatch]);
   const replay = useCallback(() => {
     const store = browserStore();
     if (store) clearProgress(store, puzzle.date);
@@ -167,6 +170,8 @@ function Board({ state, dispatch, fromArchive }: { state: Ready; dispatch: Dispa
             key={guesses.length}
             onSubmit={submit}
             onEdit={clearNotice}
+            resolve={resolveGuess}
+            onReject={reject}
             notice={notice}
             pending={pending}
             guessed={guessed}

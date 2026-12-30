@@ -162,6 +162,23 @@ describe("mock archive", () => {
   });
 });
 
+describe("mock complete lists and resolve", () => {
+  it("splits every title into lists the index points to", async () => {
+    const index = await api.suggestIndex();
+    expect(index.length).toBeGreaterThan(1);
+    const lists = await Promise.all(index.map((p) => api.suggestList(p)));
+    expect(lists.flat().sort()).toEqual([...new Set(data.articles.map((a) => a.title))].sort());
+    for (const l of lists) expect(l.length).toBeLessThanOrEqual(20);
+  });
+
+  it("resolves aliases to titles without using a guess", async () => {
+    const alias = data.articles.find((a) => a.aliases.length > 0);
+    if (!alias) throw new Error("no alias in the mock data");
+    expect(await api.resolve(alias.aliases[0] ?? "")).toEqual({ status: "ok", title: alias.title });
+    expect(await api.resolve("no such article")).toEqual({ status: "not_found" });
+  });
+});
+
 describe("mock suggest", () => {
   it("serves titles with the two-character prefix, alphabetically", async () => {
     const titles = await api.suggest("Th");
