@@ -46,8 +46,8 @@
 			"vars": {
 				"ADMIN_API": "true",
 				// From Zero Trust (SETUP step 7). Empty = every admin request is refused.
-				"ACCESS_TEAM_DOMAIN": "",
-				"ACCESS_AUD": ""
+				"ACCESS_TEAM_DOMAIN": "https://super-cherry-e42d.cloudflareaccess.com",
+				"ACCESS_AUD": "a57750bb511b290f5bf3a89a77847973d1275e83758d7befcc667c7ca606be00"
 			},
 			"r2_buckets": [
 				{
