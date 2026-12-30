@@ -5,7 +5,7 @@ import { ApiFailure, api, archiveDate, puzzleDate } from "./api";
 import { Chart, type ChartMiss } from "./chart/Chart";
 import { COPY } from "./copy";
 import { yearSpan } from "./chart/geometry";
-import { withArticle } from "./format";
+import { categoryText } from "./format";
 import { Header } from "./Header";
 import { guessedBefore, initialState, outcome, reducer, type Action, type State } from "./game/reducer";
 import { clearProgress, loadProgress, saveProgress } from "./game/storage";
@@ -120,7 +120,7 @@ function Board({ state, dispatch, fromArchive }: { state: Ready; dispatch: Dispa
   const guessed = useMemo(() => new Set(guesses.map((g) => g.title)), [guesses]);
   const [from, to] = yearSpan(puzzle.t0, puzzle.curve.length);
   const subject = game.answer ?? "the mystery article";
-  const label = `monthly views of ${subject}, ${from} to ${to}${category ? `: ${withArticle(category)}` : ""}`;
+  const label = `monthly views of ${subject}, ${from} to ${to}${category ? `, ${categoryText(category)}` : ""}`;
 
   const submit = useCallback(
     (input: string) => {

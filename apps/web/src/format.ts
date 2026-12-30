@@ -8,8 +8,7 @@ export function longDate(date: IsoDate): string {
   return d === null ? "" : LONG.format(new Date(d * 86_400_000)).replace(",", "").toLowerCase();
 }
 
-/** "a tv series", "an event". */
-export function withArticle(category: string): string {
-  const c = category.toLowerCase();
-  return `${/^[aeiou]/.test(c) ? "an" : "a"} ${c}`;
+/** "category: tv series". */
+export function categoryText(category: string): string {
+  return `category: ${category.toLowerCase()}`;
 }

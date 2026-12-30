@@ -2,7 +2,7 @@ import { DEMO, type Curve } from "@trendsetter/core";
 import type { ReactNode } from "react";
 import { archiveDate } from "./api";
 import { COPY } from "./copy";
-import { longDate, withArticle } from "./format";
+import { categoryText, longDate } from "./format";
 import type { Game } from "./game/reducer";
 import { useTheme } from "./theme";
 import { Wordmark } from "./title/Wordmark";
@@ -94,7 +94,7 @@ function Clue({ game }: { game: Game }) {
   }
   return (
     <p className="b">
-      {withArticle(game.category)}
+      {categoryText(game.category)}
       <br />
       {game.letterHint ? (
         <>
