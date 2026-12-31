@@ -82,16 +82,35 @@ describe("autocorrected guesses", () => {
 });
 
 describe("a day's game", () => {
-  it("shows the category after one miss and the letters after five", async () => {
+  it("shows one hint step per miss, newest only, with a row to step back", async () => {
     const page = await open(browser(), `/?date=${DAY}`);
+    const hint = page.locator(".top .b [role=status]");
+    const steps = page.getByRole("group", { name: COPY.hints });
     await expect.poll(() => page.locator(".top .b").innerText()).toContain(COPY.categoryLater);
     await guess(page, MISSES[0] ?? "");
-    expect(await page.locator(".top .b").innerText()).not.toContain(COPY.categoryLater);
+    expect(await hint.innerText()).toBe("category: tv series");
+    expect(await steps.count()).toBe(0);
     expect(await page.locator(".chart .miss").count()).toBe(1);
-    for (const g of MISSES.slice(1, 4)) await guess(page, g);
-    expect(await page.locator(".pattern").count()).toBe(0);
+
+    await guess(page, MISSES[1] ?? "");
+    expect(await hint.innerText()).toBe(`${COPY.letters} _________ (__ ______)`);
+    for (const g of MISSES.slice(2, 4)) await guess(page, g);
+    // Looking back at the category when a new step arrives: the view returns to the newest.
+    await steps.getByRole("button", { name: "hint 1" }).click();
+    expect(await hint.innerText()).toBe("category: tv series");
     await guess(page, MISSES[4] ?? "");
-    expect(await page.locator(".pattern").innerText()).toBe(letterPattern("Wednesday (TV series)"));
+    // Five misses: the newest step, capped at half of each word, with what it added in the accent.
+    expect(await page.locator(".top .pattern").innerText()).toBe("wed______ (t_ ser___)");
+    expect(await page.locator(".top .pattern .fresh").allInnerTexts()).toEqual(["d", "r"]);
+    expect(await steps.getByRole("button", { name: /^hint \d$/ }).count()).toBe(5);
+    expect(await steps.locator("[aria-current]").innerText()).toBe("5");
+
+    await steps.getByRole("button", { name: "hint 1" }).click();
+    expect(await hint.innerText()).toBe("category: tv series");
+    await steps.getByRole("button", { name: COPY.nextHint }).click();
+    expect(await hint.innerText()).toBe(`${COPY.letters} _________ (__ ______)`);
+    await steps.getByRole("button", { name: COPY.nextHint }).click();
+    expect(await page.locator(".top .pattern").innerText()).toBe(letterPattern("Wednesday (TV series)"));
   });
 
   it("ends after six misses, reveals the answer and keeps it across a reload", async () => {

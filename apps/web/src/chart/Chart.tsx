@@ -3,7 +3,7 @@ import { DISPLAY_MAX } from "@trendsetter/core";
 import { scaleLinear } from "d3-scale";
 import { area } from "d3-shape";
 import { memo, useId, useMemo, useRef } from "react";
-import { dotPath, januaries, runs, type Point } from "./geometry";
+import { dotPath, januaries, runs, tickPath, type Point } from "./geometry";
 import { useSize } from "./useSize";
 
 export interface ChartMiss {
@@ -109,10 +109,20 @@ const MissDots = memo(function MissDots({ miss, frame, hot, fresh }: MissProps) 
   );
 });
 
+/** Tick lengths under the plot, in px: months, and Januaries (where the year labels start). */
+const TICK = 4;
+const TICK_YEAR = 9;
+
 const Years = memo(function Years({ t0, length, frame }: { t0: number; length: number; frame: Frame }) {
   const step = frame.narrow ? 5 : 1;
+  // Monthly ticks on phones would sit under 3px apart, so quarters there.
+  const ticks = useMemo(
+    () => tickPath(t0, length, frame.x, frame.base, frame.narrow ? 3 : 1, TICK, TICK_YEAR),
+    [t0, length, frame],
+  );
   return (
     <g className="years" aria-hidden="true">
+      <path className="ticks" d={ticks} />
       {januaries(t0, length)
         .filter((_, k) => k % step === 0)
         .map(({ i, year }) => {

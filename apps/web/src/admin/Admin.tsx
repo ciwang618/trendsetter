@@ -6,7 +6,6 @@ import {
   addDays,
   isEditableDate,
   isFillableDate,
-  letterPattern,
   normalize,
   poolDecode,
   poolScores,
@@ -70,7 +69,6 @@ export default function Admin() {
   const [chosen, setChosen] = useState<number[] | null>(null);
   const [category, setCategory] = useState("");
   const [difficulty, setDifficulty] = useState<number | null>(null);
-  const [letterHint, setLetterHint] = useState("");
   const [status, setStatus] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -106,7 +104,6 @@ export default function Admin() {
     setCandidate(page);
     setLookupError(null);
     setStatus(null);
-    setLetterHint(existing?.letterHint ?? letterPattern(page.title));
     setCategory(existing?.category ?? "");
     setDifficulty(existing?.difficulty ?? null);
     setChosen(existing ? existing.lookalikes.map((l) => l.slot) : null);
@@ -163,7 +160,6 @@ export default function Admin() {
   }
   if (picked.length !== LOOKALIKE_COUNT) problems.push(`Pick ${LOOKALIKE_COUNT} lookalikes (${picked.length} now).`);
   if (!category.trim()) problems.push("Add a category.");
-  if (!letterHint.trim()) problems.push("Add a letter hint.");
 
   const toggle = (slot: number) =>
     setChosen(picked.includes(slot) ? picked.filter((s) => s !== slot) : picked.length < LOOKALIKE_COUNT ? [...picked, slot] : picked);
@@ -173,7 +169,7 @@ export default function Admin() {
     if (problems.length > 0 || !date || !candidate) return;
     setBusy(true);
     client
-      .save(date, { answerSlot: candidate.slot, category: category.trim(), difficulty, letterHint, lookalikeSlots: picked })
+      .save(date, { answerSlot: candidate.slot, category: category.trim(), difficulty, lookalikeSlots: picked })
       .then(
         (saved) => {
           setStatus(`Saved ${saved.date}: ${saved.answer}. Exact scores ${saved.lookalikes.map((l) => l.score).join(", ")}.`);
@@ -322,10 +318,6 @@ export default function Admin() {
                 </option>
               ))}
             </select>
-          </label>
-          <label>
-            letter hint
-            <input value={letterHint} onChange={(e) => setLetterHint(e.target.value)} className="pattern" />
           </label>
           {problems.length > 0 && (
             <ul className="problems">

@@ -9,7 +9,7 @@ describe("admin client", () => {
   it("sends saves as JSON PUTs and returns the saved puzzle", async () => {
     const fetcher = vi.fn(async (_input: string, _init?: RequestInit) => reply(200, { date: "2027-03-25" }));
     const client = createAdminClient(fetcher);
-    const request = { answerSlot: 1, category: "x", difficulty: null, letterHint: "x", lookalikeSlots: [2, 3, 4, 5, 6] };
+    const request = { answerSlot: 1, category: "x", difficulty: null, lookalikeSlots: [2, 3, 4, 5, 6] };
     expect(await client.save("2027-03-25", request)).toEqual({ date: "2027-03-25" });
     const [path, init] = fetcher.mock.calls[0] ?? [];
     expect(path).toBe("/api/admin/puzzles/2027-03-25");

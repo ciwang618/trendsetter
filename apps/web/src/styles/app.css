@@ -43,6 +43,13 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .top .b { grid-column: 7 / span 3; }
 .top .c { grid-column: 12 / span 1; justify-self: end; }
 .pattern { letter-spacing: 0.18em; white-space: pre-wrap; }
+/* Letters the newest hint step added. */
+.pattern .fresh { color: var(--accent); }
+/* Hint steps: the shown one in ink and underlined, the others quiet. */
+.steps { display: flex; gap: calc(var(--unit) * 1.5); color: var(--text-2); }
+.steps button { padding: 0 calc(var(--unit) * 0.25); }
+.steps button:disabled { color: var(--quiet); cursor: default; }
+.steps [aria-current] { color: var(--ink); text-decoration: underline; text-underline-offset: 0.2em; }
 
 /* The chart: the one large form. It runs off the right edge. */
 .chart { position: relative; min-height: 0; margin-top: calc(var(--unit) * 3); }
@@ -67,6 +74,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   stroke-dasharray: 1;
 }
 .chart .years { fill: var(--text-2); font: 500 var(--size-s) var(--font); }
+.chart .ticks { fill: none; stroke: var(--quiet); stroke-width: 1; }
 .chart .word { fill: var(--accent); font-family: var(--font); font-weight: 500; letter-spacing: var(--track-l); }
 .chart .failed { position: absolute; top: 0; left: 0; }
 .link { color: inherit; text-decoration: underline; text-underline-offset: 0.2em; }

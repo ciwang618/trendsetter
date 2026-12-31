@@ -2,7 +2,6 @@ import {
   LOOKALIKE_COUNT,
   T0,
   addDays,
-  letterPattern,
   normalize,
   poolEncode,
   score,
@@ -26,7 +25,7 @@ const day = (n: number) => addDays(today, n) ?? today;
 function fakeWorker(page: Page): { saved: unknown[] } {
   const saved: unknown[] = [];
   const puzzles = new Map<string, AdminPuzzle>([
-    [day(0), { date: day(0), answerSlot: 5, answer: "Topic 5", category: "Thing", difficulty: null, letterHint: "t____ 5", lookalikes: [], editable: false }],
+    [day(0), { date: day(0), answerSlot: 5, answer: "Topic 5", category: "Thing", difficulty: null, lookalikes: [], editable: false }],
   ]);
   const adminPage = (slot: number): AdminPage | null => {
     const p = PAGES[slot];
@@ -54,7 +53,7 @@ function fakeWorker(page: Page): { saved: unknown[] } {
     }
     const date = /^\/api\/admin\/puzzles\/(.+)$/.exec(url.pathname)?.[1] ?? "";
     if (method === "PUT") {
-      const body = route.request().postDataJSON() as { answerSlot: number; category: string; letterHint: string; lookalikeSlots: number[] };
+      const body = route.request().postDataJSON() as { answerSlot: number; category: string; lookalikeSlots: number[] };
       saved.push(body);
       const answer = PAGES[body.answerSlot]?.curve ?? [];
       const p: AdminPuzzle = {
@@ -63,7 +62,6 @@ function fakeWorker(page: Page): { saved: unknown[] } {
         answer: PAGES[body.answerSlot]?.title ?? "?",
         category: body.category,
         difficulty: null,
-        letterHint: body.letterHint,
         lookalikes: body.lookalikeSlots.map((s) => ({ slot: s, title: PAGES[s]?.title ?? "?", score: score(answer, PAGES[s]?.curve ?? []) })),
         editable: true,
       };
@@ -112,7 +110,8 @@ describe("/admin", () => {
     const save = page.getByRole("button", { name: "save and publish" });
     expect(await save.isDisabled()).toBe(true); // no category yet
     await page.getByLabel("category").fill("Astronomy");
-    expect(await page.getByLabel("letter hint").inputValue()).toBe(letterPattern("Comet"));
+    // Hints come from the title per guess: nothing to fill in.
+    expect(await page.getByLabel("letter hint").count()).toBe(0);
     await save.click();
     await page.getByRole("status").getByText(`Saved ${day(5)}: Comet.`).waitFor();
     expect(worker.saved).toHaveLength(1);

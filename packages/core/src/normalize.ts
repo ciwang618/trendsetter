@@ -15,25 +15,52 @@ export function normalize(input: string): string {
     .toLowerCase();
 }
 
-/** A letter with any combining marks after it. */
-const LETTER = /\p{L}\p{M}*/gu;
-/** Everything up to and including a word's first letter, with that letter's combining marks. */
-const FIRST = /^\P{L}*\p{L}\p{M}*/u;
+/** A letter slot: a letter with any combining marks after it, or a hidden letter "_" (in a pattern). */
+const SLOT = /_|\p{L}\p{M}*/gu;
+
+/** Hint steps after misses: the category, then the pattern at levels 0 (shape) to MAX_PATTERN_LEVEL. */
+export const MAX_PATTERN_LEVEL = 3;
 
 /**
- * Letter hint: lowercased; each space-separated word keeps its first letter (and anything before
- * it) and every later letter becomes "_". Spaces, digits and punctuation stay.
- * "Squid Game" → "s____ g___", "Oppenheimer (film)" → "o__________ (f___)".
+ * Letter hint at a level: lowercased; in each space-separated word the first `level` letters stay, but never
+ * more than half the word's letters (rounded down, at least one), and every other letter becomes "_".
+ * Spaces, digits and punctuation stay. Level 0 is the shape alone.
+ * "Oppenheimer (film)": 0 "___________ (____)", 1 "o__________ (f___)", 3 "opp________ (fi__)".
+ * Works on a pattern too ("_" counts as a letter), giving any lower level of it.
  */
-export function letterPattern(title: string): string {
+export function letterPattern(title: string, level = 1): string {
   return title
     .toLowerCase()
     .split(" ")
     .map((word) => {
-      const head = FIRST.exec(word)?.[0] ?? "";
-      return head + word.slice(head.length).replace(LETTER, "_");
+      const letters = word.match(SLOT)?.length ?? 0;
+      const keep = level === 0 ? 0 : Math.min(level, Math.max(1, Math.floor(letters / 2)));
+      let n = 0;
+      return word.replace(SLOT, (m) => (n++ < keep ? m : "_"));
     })
     .join(" ");
+}
+
+/** The pattern level shown after `misses` misses, or null before the first pattern (after 2 misses). */
+export function patternLevel(misses: number): number | null {
+  return misses < 2 ? null : Math.min(misses - 2, MAX_PATTERN_LEVEL);
+}
+
+/** One character of a pattern: a letter slot, or anything else. */
+const TOKEN = /_|\p{L}\p{M}*|[^_\p{L}]/gu;
+
+/** A pattern split into runs, marking the letters that a lower level of it hides (to show what's new). */
+export function patternRuns(pattern: string, from: string): { text: string; fresh: boolean }[] {
+  const a = Array.from(pattern.matchAll(TOKEN), (m) => m[0]);
+  const b = Array.from(from.matchAll(TOKEN), (m) => m[0]);
+  const runs: { text: string; fresh: boolean }[] = [];
+  a.forEach((t, i) => {
+    const fresh = t !== "_" && b[i] === "_";
+    const last = runs[runs.length - 1];
+    if (last && last.fresh === fresh) last.text += t;
+    else runs.push({ text: t, fresh });
+  });
+  return runs;
 }
 
 /** Autocomplete shard key: the first two code points of the normalized input, or null if it is shorter. */

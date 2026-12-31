@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bucketPeaks, dotPath, januaries, runs, yearSpan } from "./geometry";
+import { bucketPeaks, dotPath, januaries, runs, tickPath, yearSpan } from "./geometry";
 
 const id = (n: number) => n;
 
@@ -39,6 +39,14 @@ describe("januaries", () => {
     ]);
     expect(januaries(2016 * 12 + 11, 13)).toEqual([{ i: 1, year: 2017 }]);
   });
+  it("ticks every month or quarter, longer at each January", () => {
+    const x = (i: number) => i * 10;
+    // Starts in November 2016: Nov, Dec, Jan (long), Feb.
+    expect(tickPath(2016 * 12 + 10, 4, x, 100, 1, 4, 9)).toBe("M0.5 100v4M10.5 100v4M20.5 100v9M30.5 100v4");
+    // Quarters: Jan, Apr, Jul, Oct only.
+    expect(tickPath(2016 * 12, 12, x, 100, 3, 4, 9)).toBe("M0.5 100v9M30.5 100v4M60.5 100v4M90.5 100v4");
+  });
+
   it("gives the year span", () => {
     expect(yearSpan(2016 * 12, 131)).toEqual([2016, 2026]);
   });

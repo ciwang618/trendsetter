@@ -37,7 +37,7 @@ describe("monthsOfData", () => {
 });
 
 describe("parseAdminPuzzleRequest", () => {
-  const ok = { answerSlot: 10, category: " TV series ", difficulty: 2, letterHint: "s____ g___", lookalikeSlots: [1, 2, 3, 4, 5] };
+  const ok = { answerSlot: 10, category: " TV series ", difficulty: 2, lookalikeSlots: [1, 2, 3, 4, 5] };
 
   it("accepts a valid save and trims the category", () => {
     expect(parseAdminPuzzleRequest(ok)).toEqual({ ...ok, category: "TV series" });
@@ -47,7 +47,6 @@ describe("parseAdminPuzzleRequest", () => {
   it.each([
     ["no category", { ...ok, category: "  " }],
     ["long category", { ...ok, category: "x".repeat(61) }],
-    ["no hint", { ...ok, letterHint: "" }],
     ["difficulty 0", { ...ok, difficulty: 0 }],
     ["difficulty 6", { ...ok, difficulty: 6 }],
     ["four lookalikes", { ...ok, lookalikeSlots: [1, 2, 3, 4] }],

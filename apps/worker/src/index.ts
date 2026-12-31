@@ -5,6 +5,8 @@ import {
   T0,
   MAX_INPUT,
   aliasBucket,
+  letterPattern,
+  patternLevel,
   archiveRange,
   dayIndex,
   isArchiveDate,
@@ -127,7 +129,9 @@ async function guess(db: D1Database, body: unknown, now: number): Promise<Respon
     curve: toDisplay(page.views),
     category: p.category,
   };
-  if (!correct && guessNumber === GUESS_LIMIT - 1) response.letterHint = p.letterHint;
+  // A miss before the last guess brings the next hint step (the category is in every reply).
+  const level = correct || guessNumber >= GUESS_LIMIT ? null : patternLevel(guessNumber);
+  if (level !== null) response.letterHint = letterPattern(p.answerTitle, level);
   if (correct || guessNumber === GUESS_LIMIT) {
     const titles = await readTitles(db, p.lookalikes.map((l) => l.slot));
     response.answer = p.answerTitle;

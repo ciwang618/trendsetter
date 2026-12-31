@@ -60,6 +60,29 @@ export function januaries(t0: number, length: number): { i: number; year: number
   return out;
 }
 
+/**
+ * Ticks under the plot: one per `every` months (counted from January), taller at each January.
+ * One path for all of them; x is snapped to the half pixel so 1px lines stay sharp.
+ */
+export function tickPath(
+  t0: number,
+  length: number,
+  x: (i: number) => number,
+  base: number,
+  every: number,
+  month: number,
+  year: number,
+): string {
+  const parts: string[] = [];
+  for (let i = 0; i < length; i++) {
+    const m = (t0 + i) % 12;
+    if (m % every !== 0) continue;
+    const px = Math.round(x(i)) + 0.5;
+    parts.push(`M${px} ${base}v${m === 0 ? year : month}`);
+  }
+  return parts.join("");
+}
+
 /** First and last calendar year a curve covers. */
 export function yearSpan(t0: number, length: number): [number, number] {
   return [Math.floor(t0 / 12), Math.floor((t0 + Math.max(0, length - 1)) / 12)];

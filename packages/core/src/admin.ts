@@ -57,7 +57,6 @@ export interface AdminPuzzle {
   answer: string;
   category: string;
   difficulty: number | null;
-  letterHint: string;
   lookalikes: { slot: number; title: string; score: number }[];
   editable: boolean;
 }
@@ -67,7 +66,6 @@ export interface AdminPuzzleRequest {
   answerSlot: number;
   category: string;
   difficulty: number | null;
-  letterHint: string;
   lookalikeSlots: number[];
 }
 
@@ -82,8 +80,8 @@ function shortText(v: unknown, max: number): v is string {
 /** A well-formed puzzle save, or null. Rules that need the data (months, reuse) are the Worker's. */
 export function parseAdminPuzzleRequest(body: unknown): AdminPuzzleRequest | null {
   if (typeof body !== "object" || body === null || Array.isArray(body)) return null;
-  const { answerSlot, category, difficulty, letterHint, lookalikeSlots } = body as Record<string, unknown>;
-  if (!isSlot(answerSlot) || !shortText(category, 60) || !shortText(letterHint, 300)) return null;
+  const { answerSlot, category, difficulty, lookalikeSlots } = body as Record<string, unknown>;
+  if (!isSlot(answerSlot) || !shortText(category, 60)) return null;
   if (
     difficulty !== null &&
     !(typeof difficulty === "number" && Number.isInteger(difficulty) && difficulty >= 1 && difficulty <= MAX_DIFFICULTY)
@@ -93,5 +91,5 @@ export function parseAdminPuzzleRequest(body: unknown): AdminPuzzleRequest | nul
   if (!Array.isArray(lookalikeSlots) || lookalikeSlots.length !== LOOKALIKE_COUNT || !lookalikeSlots.every(isSlot)) return null;
   const slots = lookalikeSlots as number[];
   if (new Set(slots).size !== slots.length || slots.includes(answerSlot)) return null;
-  return { answerSlot, category: category.trim(), difficulty, letterHint, lookalikeSlots: slots };
+  return { answerSlot, category: category.trim(), difficulty, lookalikeSlots: slots };
 }

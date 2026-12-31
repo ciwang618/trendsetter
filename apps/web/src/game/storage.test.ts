@@ -49,6 +49,15 @@ describe("progress storage", () => {
     }
   });
 
+  it("keeps a pattern from the 2nd miss, and games saved before patterns came that early", () => {
+    const store = memoryStore();
+    // PLAYING has two misses and no pattern: saved under the old rule (pattern after 5 misses).
+    for (const p of [{ ...PLAYING, letterHint: "__ __" }, PLAYING]) {
+      saveProgress(store, PUZZLE.date, p);
+      expect(loadProgress(store, PUZZLE)).toEqual(p);
+    }
+  });
+
   it("keeps older saves whose lookalikes carried a curve, dropping the curve", () => {
     const old = { ...SOLVED, lookalikes: LOOKALIKES.map((l) => ({ ...l, curve: CURVE })) };
     expect(parseProgress(old, CURVE.length)).toEqual(SOLVED);
@@ -104,8 +113,7 @@ describe("progress storage", () => {
     ["answer not the solving title", { ...SOLVED, answer: "Q" }],
     ["no lookalikes when over", { ...FAILED, lookalikes: null }],
     ["bad lookalike", { ...SOLVED, lookalikes: [{ title: "x", score: -1 }] }],
-    ["hint before five misses", { ...PLAYING, letterHint: "w__" }],
-    ["no hint after five misses", { ...FAILED, letterHint: null }],
+    ["hint before two misses", { ...PLAYING, guesses: PLAYING.guesses.slice(0, 1), letterHint: "w__" }],
     ["result sent while playing", { ...PLAYING, resultSent: true }],
     ["missing session", { ...PLAYING, sessionId: "" }],
     ["wrong types", { ...PLAYING, resultSent: "yes" }],

@@ -3,7 +3,6 @@ import { CURVES_PER_ROW, curveRow, decodeCurve, type Curve, type SlotMeta } from
 export interface PuzzleRow {
   answer_slot: number;
   category: string;
-  letter_hint: string;
   lookalikes: string;
 }
 
@@ -13,7 +12,6 @@ export interface Puzzle {
   answerTitle: string;
   answerViews: Curve;
   category: string;
-  letterHint: string;
   lookalikes: { slot: number; score: number }[];
 }
 
@@ -52,7 +50,7 @@ export function clearPuzzleCache(): void {
 
 async function loadPuzzle(db: D1Database, date: string): Promise<Puzzle | null> {
   const row = await db
-    .prepare("SELECT answer_slot, category, letter_hint, lookalikes FROM puzzles WHERE date = ?")
+    .prepare("SELECT answer_slot, category, lookalikes FROM puzzles WHERE date = ?")
     .bind(date)
     .first<PuzzleRow>();
   if (!row) return null;
@@ -63,7 +61,6 @@ async function loadPuzzle(db: D1Database, date: string): Promise<Puzzle | null> 
     answerTitle: page.title,
     answerViews: page.views,
     category: row.category,
-    letterHint: row.letter_hint,
     lookalikes: parseLookalikes(row.lookalikes),
   };
 }

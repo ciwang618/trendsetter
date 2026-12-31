@@ -8,6 +8,7 @@ import {
   dayIndex,
   isEditableDate,
   isFillableDate,
+  letterPattern,
   monthsOfData,
   normalize,
   parseAdminPuzzleRequest,
@@ -24,7 +25,6 @@ interface PuzzleRow {
   answer_slot: number;
   category: string;
   difficulty: number | null;
-  letter_hint: string;
   lookalikes: string;
 }
 
@@ -70,7 +70,6 @@ async function toAdminPuzzles(db: D1Database, rows: readonly PuzzleRow[], now: n
     answer: titles.get(row.answer_slot) ?? "?",
     category: row.category,
     difficulty: row.difficulty,
-    letterHint: row.letter_hint,
     lookalikes: lookalikes.map((l) => ({ ...l, title: titles.get(l.slot) ?? "?" })),
     editable: isEditableDate(row.date, now),
   }));
@@ -82,7 +81,7 @@ async function listPuzzles(db: D1Database, from: string, to: string, now: number
   if (a === null || b === null || b < a || b - a > MAX_ADMIN_RANGE_DAYS) return fail("bad_date");
   const { results } = await db
     .prepare(
-      "SELECT date, answer_slot, category, difficulty, letter_hint, lookalikes FROM puzzles WHERE date BETWEEN ? AND ? ORDER BY date",
+      "SELECT date, answer_slot, category, difficulty, lookalikes FROM puzzles WHERE date BETWEEN ? AND ? ORDER BY date",
     )
     .bind(from, to)
     .all<PuzzleRow>();
@@ -119,7 +118,7 @@ async function savePuzzle(db: D1Database, date: string, body: unknown, now: numb
   const fillOnly = isFillableDate(date, now);
   if (!fillOnly && !isEditableDate(date, now)) return fail("bad_date", 400, "That date can't have a puzzle.");
   const request = parseAdminPuzzleRequest(body);
-  if (!request) return fail("bad_request", 400, "Check the form: category, letter hint and five different lookalikes.");
+  if (!request) return fail("bad_request", 400, "Check the form: category and five different lookalikes.");
 
   const slots = [request.answerSlot, ...request.lookalikeSlots];
   const [pages, used, demo] = await Promise.all([
@@ -144,11 +143,13 @@ async function savePuzzle(db: D1Database, date: string, body: unknown, now: numb
   const lookalikes = request.lookalikeSlots
     .map((slot, i) => ({ slot, score: score(answer.views, lookalikePages[i]?.views ?? []) }))
     .sort((a, b) => b.score - a.score);
+  // letter_hint is no longer read (hints come from the title per guess); the column is NOT NULL, so it gets
+  // the first-letters pattern.
   const insert = await db
     .prepare(
       `INSERT ${fillOnly ? "OR IGNORE" : "OR REPLACE"} INTO puzzles (date, answer_slot, category, difficulty, letter_hint, lookalikes) VALUES (?, ?, ?, ?, ?, ?)`,
     )
-    .bind(date, request.answerSlot, request.category, request.difficulty, request.letterHint, JSON.stringify(lookalikes))
+    .bind(date, request.answerSlot, request.category, request.difficulty, letterPattern(answer.title), JSON.stringify(lookalikes))
     .run();
   if (insert.meta.changes === 0) {
     return fail("bad_date", 400, "That day has started and already has a puzzle, so it can't be changed.");
@@ -159,7 +160,6 @@ async function savePuzzle(db: D1Database, date: string, body: unknown, now: numb
     answer_slot: request.answerSlot,
     category: request.category,
     difficulty: request.difficulty,
-    letter_hint: request.letterHint,
     lookalikes: JSON.stringify(lookalikes),
   };
   const [saved] = await toAdminPuzzles(db, [row], now);

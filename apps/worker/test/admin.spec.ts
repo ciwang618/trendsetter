@@ -29,7 +29,7 @@ const PAGES: { slot: number; title: string; views: (number | null)[]; bot?: numb
   { slot: 9, title: "Halloween", views: wave(5) },
   { slot: 70, title: "Far Away", views: wave(9) },
 ];
-const ok = { answerSlot: 1, category: "Thing", difficulty: 3, letterHint: "p___ 1", lookalikeSlots: [2, 3, 4, 5, 70] };
+const ok = { answerSlot: 1, category: "Thing", difficulty: 3, lookalikeSlots: [2, 3, 4, 5, 70] };
 
 beforeAll(async () => {
   const rows = new Map<number, { views: ArrayBuffer; meta: SlotMeta[] }>();

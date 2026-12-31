@@ -91,8 +91,10 @@ describe("mock guess", () => {
   });
 
   it("sends the letter hint only on a 5th-guess miss", async () => {
-    expect((await ok(MISS, 4)).letterHint).toBeUndefined();
-    expect((await ok(MISS, 5)).letterHint).toBe(letterPattern(ANSWER));
+    expect((await ok(MISS, 1)).letterHint).toBeUndefined();
+    expect((await ok(MISS, 2)).letterHint).toBe(letterPattern(ANSWER, 0));
+    expect((await ok(MISS, 4)).letterHint).toBe(letterPattern(ANSWER, 2));
+    expect((await ok(MISS, 5)).letterHint).toBe(letterPattern(ANSWER, 3));
     expect((await ok(ANSWER, 5)).letterHint).toBeUndefined();
     expect((await ok(MISS, 6)).letterHint).toBeUndefined();
   });

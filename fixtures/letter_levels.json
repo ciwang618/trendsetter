@@ -1,0 +1,21 @@
+{
+  "about": "letter_pattern(title, level) == levels[level]. In each space-separated word the first `level` letters stay (a letter with its combining marks), never more than half the word's letters rounded down and at least one; every other letter becomes _. Level 0 is the shape. Spaces, digits and punctuation stay. Hint after misses: 2 → level 0, 3 → 1, 4 → 2, 5 → 3.",
+  "cases": [
+    { "title": "Oppenheimer (film)", "levels": ["___________ (____)", "o__________ (f___)", "op_________ (fi__)", "opp________ (fi__)"] },
+    { "title": "Wednesday (TV series)", "levels": ["_________ (__ ______)", "w________ (t_ s_____)", "we_______ (t_ se____)", "wed______ (t_ ser___)"] },
+    { "title": "Squid Game", "levels": ["_____ ____", "s____ g___", "sq___ ga__", "sq___ ga__"] },
+    { "title": "BTS", "levels": ["___", "b__", "b__", "b__"] },
+    { "title": "Up (2009 film)", "levels": ["__ (2009 ____)", "u_ (2009 f___)", "u_ (2009 fi__)", "u_ (2009 fi__)"] },
+    { "title": "It", "levels": ["__", "i_", "i_", "i_"] },
+    { "title": "A", "levels": ["_", "a", "a", "a"] },
+    { "title": "Cars", "levels": ["____", "c___", "ca__", "ca__"] },
+    { "title": "Pokémon Go", "levels": ["_______ __", "p______ g_", "po_____ g_", "pok____ g_"] },
+    { "title": "Pokémon", "levels": ["_______", "p______", "po_____", "pok____"] },
+    { "title": "İstanbul", "levels": ["________", "i̇_______", "i̇s______", "i̇st_____"] },
+    { "title": "오징어 게임", "levels": ["___ __", "오__ 게_", "오__ 게_", "오__ 게_"] },
+    { "title": "Spider-Man", "levels": ["______-___", "s_____-___", "sp____-___", "spi___-___"] },
+    { "title": "COVID-19 pandemic", "levels": ["_____-19 ________", "c____-19 p_______", "co___-19 pa______", "co___-19 pan_____"] },
+    { "title": "\"Weird Al\" Yankovic", "levels": ["\"_____ __\" ________", "\"w____ a_\" y_______", "\"we___ a_\" ya______", "\"we___ a_\" yan_____"] },
+    { "title": "(500) Days of Summer", "levels": ["(500) ____ __ ______", "(500) d___ o_ s_____", "(500) da__ o_ su____", "(500) da__ o_ sum___"] }
+  ]
+}

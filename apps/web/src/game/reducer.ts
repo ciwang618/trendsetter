@@ -23,6 +23,7 @@ export interface Guess {
 export interface Progress {
   guesses: Guess[];
   category: string | null;
+  /** The newest letter pattern, from the 2nd miss; earlier steps are lower levels of it. */
   letterHint: string | null;
   answer: string | null;
   lookalikes: Lookalike[] | null;
@@ -163,7 +164,8 @@ function resolve(state: State, action: Extract<Action, { type: "resolved" }>): S
       ...game,
       guesses: [...game.guesses, guess],
       category: r.category,
-      letterHint: game.letterHint ?? r.letterHint ?? null,
+      // Each hint step replaces the last; the client derives earlier steps from it (letterPattern levels).
+      letterHint: r.letterHint ?? game.letterHint,
       answer: r.answer ?? game.answer,
       lookalikes: r.lookalikes ?? game.lookalikes,
     },

@@ -10,6 +10,7 @@ import {
   isArchiveDate,
   isServableDate,
   letterPattern,
+  patternLevel,
   compareCodePoints,
   compareSuggestions,
   suggestLeaves,
@@ -191,7 +192,8 @@ export function createMockApi({ now = Date.now, latencyMs = 0 }: MockOptions = {
         curve: DISPLAY[guessed.slot] ?? [],
         category: answer.category,
       };
-      if (!correct && guessNumber === GUESS_LIMIT - 1) response.letterHint = letterPattern(answer.title);
+      const level = correct || guessNumber >= GUESS_LIMIT ? null : patternLevel(guessNumber);
+      if (level !== null) response.letterHint = letterPattern(answer.title, level);
       if (correct || guessNumber === GUESS_LIMIT) {
         response.answer = answer.title;
         response.lookalikes = lookalikes(answer);

@@ -185,9 +185,14 @@ describe("POST /api/guess", () => {
     expect((await guess(TODAY, "constructor", 1)).body).toEqual({ status: "not_found" });
   });
 
-  it("gives the letter hint on a 5th miss only", async () => {
-    expect((await guess(TODAY, "alpha", 4)).body).not.toHaveProperty("letterHint");
-    expect((await guess(TODAY, "alpha", 5)).body).toMatchObject({ letterHint: "s____ g___" });
+  it("gives the next hint step on misses 2 to 5: the shape, then a letter per word more each time", async () => {
+    expect((await guess(TODAY, "alpha", 1)).body).not.toHaveProperty("letterHint");
+    expect((await guess(TODAY, "alpha", 2)).body).toMatchObject({ letterHint: "_____ ____" });
+    expect((await guess(TODAY, "alpha", 3)).body).toMatchObject({ letterHint: "s____ g___" });
+    expect((await guess(TODAY, "alpha", 4)).body).toMatchObject({ letterHint: "sq___ ga__" });
+    // "game" is capped at half its letters.
+    expect((await guess(TODAY, "alpha", 5)).body).toMatchObject({ letterHint: "sq___ ga__" });
+    expect((await guess(TODAY, "squid game", 3)).body).not.toHaveProperty("letterHint");
   });
 
   it("reveals the answer and lookalike titles on a solve or the 6th guess", async () => {

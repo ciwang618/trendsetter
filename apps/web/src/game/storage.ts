@@ -130,7 +130,8 @@ export function parseProgress(v: unknown, curveLength: number): Progress | null 
     (guesses.length === 0) === (category === null) &&
     over === (answer !== null) &&
     over === (lookalikes !== null) &&
-    (letterHint !== null) === misses >= GUESS_LIMIT - 1 &&
+    // A pattern comes with the 2nd miss. Games saved under the old rule (pattern after 5) have none before.
+    (letterHint === null || misses >= 2) &&
     (correctAt === -1 || guesses[correctAt]?.title === answer) &&
     (!progress.resultSent || over);
   return consistent ? progress : null;

@@ -1,3 +1,4 @@
+import { letterPattern } from "@trendsetter/core";
 import type { GuessResponse } from "@trendsetter/core";
 import { describe, expect, it } from "vitest";
 import { CURVE, LOOKALIKES, PUZZLE, hit, miss } from "./test-data";
@@ -33,7 +34,7 @@ function playAll(state: State, responses: [string, GuessResponse][]): State {
 
 const FIVE_MISSES: [string, GuessResponse][] = [1, 2, 3, 4, 5].map((i) => [
   `typed ${i}`,
-  miss(`Miss ${i}`, i * 10, i === 5 ? { letterHint: "w________ (__ ______)" } : {}),
+  miss(`Miss ${i}`, i * 10, i >= 2 ? { letterHint: letterPattern("Wednesday (TV series)", i - 2) } : {}),
 ]);
 
 describe("reducer", () => {
@@ -89,14 +90,16 @@ describe("reducer", () => {
     const s = play(four, "another spelling", miss("Miss 1", 10, { letterHint: "x", answer: "X", lookalikes: LOOKALIKES }));
     expect(s).toMatchObject({ notice: "already_guessed" });
     expect(game(s).guesses).toHaveLength(4);
-    expect(game(s).letterHint).toBeNull();
+    expect(game(s).letterHint).toBe(letterPattern("Wednesday (TV series)", 2));
     expect(game(s).answer).toBeNull();
   });
 
-  it("keeps the letter hint from the 5th miss", () => {
+  it("keeps the newest letter pattern, through the last guess", () => {
+    expect(game(playAll(loaded, FIVE_MISSES.slice(0, 1))).letterHint).toBeNull();
+    expect(game(playAll(loaded, FIVE_MISSES.slice(0, 2))).letterHint).toBe("_________ (__ ______)");
     const s = playAll(loaded, FIVE_MISSES);
-    expect(game(s).letterHint).toBe("w________ (__ ______)");
-    expect(game(play(s, "six", miss("Miss 6"))).letterHint).toBe("w________ (__ ______)");
+    expect(game(s).letterHint).toBe("wed______ (t_ ser___)");
+    expect(game(play(s, "six", miss("Miss 6"))).letterHint).toBe("wed______ (t_ ser___)");
   });
 
   it("ends solved on a correct guess, with answer and lookalikes", () => {
